@@ -99,3 +99,33 @@ model ContactMessage {
   @@index([email])
   @@index([createdAt])
 }
+
+model admin {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String          @unique
+  password      String
+  role          String          @default("admin")
+  is_active     Boolean         @default(true)
+  last_login_at DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  sessions      admin_session[]
+
+  @@index([email])
+}
+
+model admin_session {
+  id           String   @id @default(cuid())
+  admin_id     String
+  token        String   @db.Text
+  token_expiry DateTime
+  is_expired   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  admin        admin    @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+
+  @@index([admin_id])
+  @@index([token(length: 191)])
+  @@index([token_expiry])
+}
