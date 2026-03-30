@@ -107,7 +107,7 @@ export default function Navbar() {
         )}
       >
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#38bdf8] to-[#0ea5e9]" />
+          <img src="/icons/android-chrome-512x512.png" alt="Logo" className="w-10 h-10 rounded-full object-cover" />
           <span className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
             Mohd Mizna Ansari
           </span>
