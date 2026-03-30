@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Project {
+  id            String   @id @default(cuid())
+  
+  // Basic Info
+  title         String
+  slug          String   @unique
+  description   String
+  shortDesc     String?
+
+  // Media
+  thumbnail     String
+  images        Json? // array of image URLs
+
+  // Links
+  githubUrl     String?
+  liveUrl       String?
+  linkedinUrl   String?
+
+  // Tech & Tags
+  techStack     Json     // ["Next.js","Laravel","MongoDB"]
+  category      String   // "E-Commerce", "Chat App"
+  tags          Json?
+
+  // Timeline
+  startedAt     DateTime?
+  completedAt   DateTime?
+  lastModified  DateTime @updatedAt
+
+  // Extra Info
+  organization  String? // College / Company
+  role          String? // Intern / Full-time / Personal
+  teamSize      Int?
+  batch         String? // e.g. "2021-2025"
+
+  // Status
+  isFeatured    Boolean  @default(false)
+  isPublished   Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Experience {
+  id            String   @id @default(cuid())
+
+  // Basic Info
+  company       String
+  role          String
+  employmentType String? // Full-time / Internship / Freelance
+
+  // Dates
+  startDate     DateTime
+  endDate       DateTime?
+  isCurrent     Boolean  @default(false)
+
+  // Media
+  logo          String?
+
+  // Description
+  description   String?
+
+  // Tech & Tags
+  techStack     Json     // ["Next.js","Prisma"]
+  tags          Json?
+
+  // Links
+  companyUrl    String?
+  linkedinUrl   String?
+
+  // Extra
+  location      String?
+  achievements  Json? // ["Built X", "Improved Y"]
+
+  // Status
+  isPublished   Boolean @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  subject   String?
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([createdAt])
+}
