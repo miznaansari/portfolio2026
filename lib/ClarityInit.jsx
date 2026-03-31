@@ -5,7 +5,7 @@ import clarity from "@microsoft/clarity";
 
 export default function ClarityInit() {
   useEffect(() => {
-    clarity.init("vuq8f18lof"); // your clarity project id
+    clarity.init("w4iyns07va"); // your clarity project id
   }, []);
 
   return null;
