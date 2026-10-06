@@ -3,57 +3,46 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { motion } from "framer-motion";
-import { SunIcon, MoonIcon, Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
-import { usePathname } from "next/navigation";
-
-function resolvePreferredTheme() {
-  const saved = localStorage.getItem("theme");
-  if (saved === "dark" || saved === "light") return saved;
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
-function applyTheme(mode) {
-  const root = document.documentElement;
-  root.classList.remove("light", "dark");
-  root.classList.add(mode);
-  root.setAttribute("data-theme", mode);
-}
-
-function readCurrentTheme() {
-  const root = document.documentElement;
-  if (root.getAttribute("data-theme") === "dark" || root.classList.contains("dark")) {
-    return "dark";
-  }
-  return "light";
-}
+import { usePathname, useRouter } from "next/navigation";
+import {
+  FolderKanban,
+  Briefcase,
+  Mail,
+  ExternalLink,
+  LogOut,
+  Menu,
+  X,
+  Shield,
+} from "lucide-react";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [theme, setTheme] = useState("light");
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const navRef = useRef(null);
 
-  useEffect(() => {
-    const initialTheme = localStorage.getItem("theme") || readCurrentTheme() || resolvePreferredTheme();
+  // If on admin login page, don't show full navigation
+  const isLoginPage = pathname === "/admin";
 
-    setTheme(initialTheme);
-    applyTheme(initialTheme);
+  const navItems = [
+    { name: "Projects", href: "/admin/projects", icon: FolderKanban },
+    { name: "Experience", href: "/admin/experience", icon: Briefcase },
+    { name: "Messages", href: "/admin/contact", icon: Mail },
+  ];
 
-    const observer = new MutationObserver(() => {
-      setTheme(readCurrentTheme());
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/admin/api/auth/logout", { method: "POST" });
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      router.push("/admin");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "auto";
@@ -62,23 +51,9 @@ export default function Navbar() {
     };
   }, [menuOpen]);
 
-  const toggleTheme = () => {
-    const newTheme = theme === "dark" ? "light" : "dark";
-    setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-    applyTheme(newTheme);
-  };
-
-  const navItems = [
-    { name: "Home", href: "/" },
-    { name: "Projects", href: "/projects" },
-    { name: "Experience", href: "/experience" },
-    { name: "Contact", href: "/contact" },
-  ];
-
   useEffect(() => {
     const updateNavbarHeight = () => {
-      const navHeight = navRef.current?.offsetHeight ?? 0;
+      const navHeight = navRef.current?.offsetHeight ?? 68;
       document.documentElement.style.setProperty("--site-nav-h", `${navHeight}px`);
     };
 
@@ -88,123 +63,139 @@ export default function Navbar() {
     return () => {
       window.removeEventListener("resize", updateNavbarHeight);
     };
-  }, [menuOpen]);
+  }, []);
 
   return (
     <header
       ref={navRef}
       data-site-navbar="true"
-      aria-label="Primary Navigation"
-      className="fixed top-0 left-0 w-full z-50 px-4 py-3"
+      aria-label="Admin Navigation"
+      className="sticky top-0 left-0 w-full z-50 bg-white border-b border-gray-200"
     >
-      <div
-        className={clsx(
-          "max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3 rounded-2xl transition-all",
-          "backdrop-blur-xl border",
-          "bg-white/60 dark:bg-[#0f0f0f]/60",
-          "border-white/30 dark:border-white/10",
-          "shadow-lg dark:shadow-black/30"
-        )}
-      >
-        <Link href="/" className="flex items-center gap-2">
-          <img src="/icons/android-chrome-512x512.png" alt="Logo" className="w-10 h-10 rounded-full object-cover" />
-          <span className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
-            Mohd Mizna Ansari
-          </span>
+      <div className="max-w-7xl mx-auto h-16 sm:h-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* Brand / Logo */}
+        <Link
+          href="/admin/projects"
+          className="flex items-center gap-3 group select-none"
+          onClick={() => setMenuOpen(false)}
+        >
+          <div className="w-10 h-10 rounded-lg bg-blue-600 text-white font-black flex items-center justify-center text-lg tracking-tight group-hover:scale-105 transition-transform duration-200">
+            MA
+          </div>
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-base sm:text-lg text-gray-900 leading-tight">
+                Mohd Mizna Ansari
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase bg-blue-100 text-blue-700">
+                <Shield className="w-3 h-3" /> Admin
+              </span>
+            </div>
+            <span className="text-xs text-gray-500 font-medium">
+              Portfolio Content Manager
+            </span>
+          </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6">
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-
-            return (
-              <Link key={item.href} href={item.href} className="relative">
-                <span
-                  className={clsx(
-                    "text-sm font-medium transition",
-                    active
-                      ? "text-[#0ea5e9]"
-                      : "text-gray-600 dark:text-gray-300 hover:text-[#0ea5e9]"
-                  )}
-                >
-                  {item.name}
-                </span>
-
-                {active && (
-                  <motion.div
-                    layoutId="portfolio-nav-underline"
-                    className="absolute left-0 -bottom-1 w-full h-[2px] bg-[#0ea5e9] rounded-full"
-                  />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className={clsx(
-              "p-2 rounded-xl transition-all",
-              "bg-white/40 dark:bg-white/10",
-              "hover:scale-105 active:scale-95",
-              "backdrop-blur-md"
-            )}
-          >
-            {theme === "dark" ? (
-              <SunIcon className="w-5 h-5 text-yellow-400" />
-            ) : (
-              <MoonIcon className="w-5 h-5 text-gray-700" />
-            )}
-          </button>
-
-          <button
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-xl bg-white/40 dark:bg-white/10 backdrop-blur-md"
-            aria-label="Toggle mobile menu"
-          >
-            {menuOpen ? (
-              <XMarkIcon className="w-5 h-5 text-gray-700 dark:text-white" />
-            ) : (
-              <Bars3Icon className="w-5 h-5 text-gray-700 dark:text-white" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {menuOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="md:hidden mt-3 mx-auto max-w-7xl px-6 py-4 rounded-2xl backdrop-blur-xl bg-white/70 dark:bg-[#0f0f0f]/70 border border-white/20 dark:border-white/10"
-        >
-          <div className="flex flex-col gap-4">
+        {/* Desktop Nav Links (Visible when logged in) */}
+        {!isLoginPage && (
+          <nav className="hidden md:flex items-center gap-2">
             {navItems.map((item) => {
-              const active = pathname === item.href;
+              const active = pathname.startsWith(item.href);
+              const Icon = item.icon;
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMenuOpen(false)}
                   className={clsx(
-                    "text-sm font-medium",
+                    "flex items-center gap-2 px-3.5 py-2 rounded-md text-sm font-semibold transition-all duration-200",
                     active
-                      ? "text-[#0ea5e9]"
-                      : "text-gray-700 dark:text-gray-300"
+                      ? "bg-blue-50 text-blue-600 font-bold"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                   )}
                 >
-                  {item.name}
+                  <Icon className="w-4 h-4" />
+                  <span>{item.name}</span>
                 </Link>
               );
             })}
+          </nav>
+        )}
+
+        {/* Right Action / Switch Site & Logout */}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-gray-200 text-gray-700 hover:bg-gray-100 text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <span>View Site</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+
+          {!isLoginPage && (
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{loggingOut ? "Exiting..." : "Logout"}</span>
+            </button>
+          )}
+
+          {/* Mobile Menu Toggle */}
+          {!isLoginPage && (
+            <button
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="md:hidden p-2 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+              aria-label="Toggle navigation menu"
+            >
+              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile Menu */}
+      {menuOpen && !isLoginPage && (
+        <div className="md:hidden border-t border-gray-200 bg-white px-4 pt-3 pb-6 space-y-2">
+          {navItems.map((item) => {
+            const active = pathname.startsWith(item.href);
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className={clsx(
+                  "flex items-center gap-3 px-4 py-3 rounded-md text-base font-semibold transition-colors",
+                  active
+                    ? "bg-blue-50 text-blue-600"
+                    : "text-gray-700 hover:bg-gray-100"
+                )}
+              >
+                <Icon className="w-5 h-5 text-gray-500" />
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+
+          <div className="pt-3 border-t border-gray-100">
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="w-full h-11 rounded-md bg-rose-50 text-rose-700 font-semibold flex items-center justify-center gap-2 text-sm"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>{loggingOut ? "Exiting..." : "Logout of Admin"}</span>
+            </button>
           </div>
-        </motion.div>
+        </div>
       )}
     </header>
   );
 }
-

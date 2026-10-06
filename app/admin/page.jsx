@@ -2,44 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import clsx from "clsx";
-import { AnimatePresence, motion } from "framer-motion";
 import {
-  CheckIcon,
-  ClipboardDocumentIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  MoonIcon,
-  SunIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
-
-function resolvePreferredTheme() {
-  const saved = localStorage.getItem("theme");
-  if (saved === "dark" || saved === "light") return saved;
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function applyTheme(mode) {
-  const root = document.documentElement;
-  root.classList.remove("light", "dark");
-  root.classList.add(mode);
-  root.setAttribute("data-theme", mode);
-}
-
-function readCurrentTheme() {
-  const root = document.documentElement;
-  if (root.getAttribute("data-theme") === "dark" || root.classList.contains("dark")) {
-    return "dark";
-  }
-  return "light";
-}
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
+  X,
+  ArrowRight,
+  Lock,
+  Mail,
+  ExternalLink,
+} from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [themeMode, setThemeMode] = useState("light");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -48,52 +27,20 @@ export default function AdminLoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const initialTheme = localStorage.getItem("theme") || readCurrentTheme() || resolvePreferredTheme();
-
-    setThemeMode(initialTheme);
-    applyTheme(initialTheme);
-
-    const observer = new MutationObserver(() => {
-      setThemeMode(readCurrentTheme());
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  const toggleTheme = () => {
-    const next = themeMode === "dark" ? "light" : "dark";
-    setThemeMode(next);
-    localStorage.setItem("theme", next);
-    applyTheme(next);
-  };
-
-  useEffect(() => {
-    if (!showGuestAccess) return undefined;
-
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setShowGuestAccess(false);
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [showGuestAccess]);
-
   const copyToClipboard = async (value, field) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
-      window.setTimeout(() => setCopiedField(""), 1400);
+      setTimeout(() => setCopiedField(""), 1500);
     } catch {
-      setError("Unable to copy right now. Please copy manually.");
+      setError("Unable to copy to clipboard.");
     }
+  };
+
+  const handleFillGuest = () => {
+    setEmail("guest@gmail.com");
+    setPassword("12345678");
+    setShowGuestAccess(false);
   };
 
   const handleSubmit = async (event) => {
@@ -112,211 +59,245 @@ export default function AdminLoginPage() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(data?.message || "Login failed. Please check your credentials.");
+        setError(data?.message || "Invalid credentials. Please verify and try again.");
         return;
       }
 
       router.push("/admin/projects");
       router.refresh();
-    } catch (submitError) {
-      setError("Unable to login right now. Please try again.");
+    } catch {
+      setError("Unable to connect to the authentication service.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <main
-      className={clsx(
-        "relative min-h-screen overflow-hidden px-4 py-28 md:px-10 transition-colors duration-500",
-        "bg-[radial-gradient(circle_at_10%_10%,#f5f8ff_0%,#f4f4f7_45%,#ececf2_100%)]",
-        "dark:bg-[radial-gradient(circle_at_12%_14%,#111827_0%,#0a0a0f_45%,#05050a_100%)]"
-      )}
-    >
-      <div className="pointer-events-none absolute -top-20 left-1/4 h-72 w-72 rounded-full bg-cyan-300/25 blur-3xl dark:bg-cyan-500/10" />
-      <div className="pointer-events-none absolute bottom-0 -right-24 h-72 w-72 rounded-full bg-rose-300/20 blur-3xl dark:bg-indigo-500/15" />
-
-      <section className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 rounded-3xl border border-white/65 bg-white/70 p-5 shadow-[0_18px_45px_rgba(15,23,42,0.10)] backdrop-blur-xl md:grid-cols-2 md:p-8 dark:border-white/10 dark:bg-slate-900/35 dark:shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
-        <div className="space-y-5">
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <img src="/icons/android-chrome-512x512.png" alt="Logo" className="h-9 w-9 rounded-full object-cover" />
-              <span className="text-lg font-semibold text-gray-800 dark:text-white">Mohd Mizna Ansari</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="rounded-xl border border-gray-200/80 bg-white/70 p-2 text-gray-600 transition hover:scale-105 dark:border-white/10 dark:bg-white/10 dark:text-gray-200"
-              aria-label={`Switch to ${themeMode === "dark" ? "light" : "dark"} mode`}
-            >
-              {themeMode === "dark" ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
-            </button>
-          </div>
-
-          <p className="text-xl text-gray-500 dark:text-gray-300">Hello, I&apos;m</p>
-          <h1 className="text-4xl font-bold leading-tight text-gray-900 md:text-6xl dark:text-white">Admin Login</h1>
-
-          <p className="max-w-xl text-base leading-relaxed text-gray-600 dark:text-gray-300 md:text-lg">
-            Sign in to manage projects, messages, and your portfolio dashboard.
-          </p>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/"
-              className="rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 px-5 py-2.5 font-semibold text-white shadow-[0_12px_28px_rgba(244,63,94,0.35)] transition hover:-translate-y-0.5"
-            >
-              Back to Site
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowGuestAccess((prev) => !prev)}
-              className="rounded-xl border border-gray-300 bg-white/65 px-5 py-2.5 text-gray-700 transition hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
-            >
-              Need Access?
-            </button>
-          </div>
-
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="rounded-2xl border border-gray-200/80 bg-white/85 p-6 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/10 dark:bg-slate-900/50"
-        >
-          <div className="mb-5">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Welcome back</h2>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-300">Enter your admin credentials to continue.</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="admin-email" className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                Email
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/50 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-500/20"
-                placeholder="admin@example.com"
-              />
+    <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
+      {/* Container */}
+      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 bg-white border-2 border-gray-200 rounded-lg overflow-hidden">
+        {/* Left Poster Column */}
+        <div className="md:col-span-5 bg-blue-600 text-white p-8 sm:p-10 flex flex-col justify-between">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-md bg-white text-blue-600 font-extrabold flex items-center justify-center text-lg">
+                MA
+              </div>
+              <div>
+                <span className="font-bold text-base block leading-tight">
+                  Mohd Mizna Ansari
+                </span>
+                <span className="text-xs text-blue-200">
+                  Admin System Portal
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="admin-password" className="text-sm font-medium text-gray-700 dark:text-gray-200">
+            <div className="space-y-2 pt-4">
+              <span className="px-2.5 py-1 rounded bg-blue-700 text-xs font-bold uppercase tracking-wider inline-block">
+                Secure Access
+              </span>
+              <h1 className="text-3xl font-extrabold tracking-tight leading-tight">
+                Portfolio Content Engine
+              </h1>
+              <p className="text-sm text-blue-100 leading-relaxed pt-1">
+                Manage live projects, work experiences, technical skills, and incoming client inquiries.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-blue-500/60 flex items-center justify-between text-xs font-semibold text-blue-100">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 hover:text-white transition-colors"
+            >
+              <span>Back to Public Site</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setShowGuestAccess(true)}
+              className="underline hover:text-white transition-colors cursor-pointer"
+            >
+              Demo Credentials
+            </button>
+          </div>
+        </div>
+
+        {/* Right Form Column */}
+        <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Sign In to Admin
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Enter your administrative email and password to proceed.
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-6 p-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-rose-600" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Email Field */}
+            <div>
+              <label
+                htmlFor="admin-email"
+                className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5"
+              >
+                Admin Email Address
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@example.com"
+                  required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all pl-10"
+                />
+                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5"
+              >
                 Password
               </label>
               <div className="relative">
                 <input
                   id="admin-password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 pr-11 text-sm text-gray-900 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/50 dark:text-white dark:focus:border-sky-400 dark:focus:ring-sky-500/20"
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all pl-10 pr-10"
                 />
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1 cursor-pointer"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            {error && (
-              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-300">
-                {error}
-              </p>
-            )}
-
+            {/* Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-4 py-2.5 font-semibold text-white shadow-[0_12px_30px_rgba(14,165,233,0.35)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
+              className={clsx(
+                "w-full h-14 rounded-md bg-blue-600 text-white font-bold text-base flex items-center justify-center gap-2 hover:bg-blue-700 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer",
+                isLoading && "opacity-70 pointer-events-none"
+              )}
             >
-              {isLoading ? "Signing in..." : "Sign in"}
+              <span>{isLoading ? "Validating Session..." : "Sign In to Console"}</span>
+              <ArrowRight className="w-5 h-5" />
             </button>
           </form>
-        </motion.div>
-      </section>
 
-      <AnimatePresence>
-        {showGuestAccess && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4"
-            onClick={() => setShowGuestAccess(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              onClick={(event) => event.stopPropagation()}
-              className="w-full max-w-md rounded-2xl border border-sky-200 bg-white p-5 shadow-[0_18px_45px_rgba(15,23,42,0.25)] dark:border-sky-400/30 dark:bg-slate-900"
+          {/* Quick Demo Helper */}
+          <div className="mt-6 pt-6 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+            <span>Testing access?</span>
+            <button
+              type="button"
+              onClick={handleFillGuest}
+              className="text-blue-600 font-bold hover:underline cursor-pointer"
             >
-              <div className="mb-4 flex items-start justify-between gap-3">
+              Auto-fill Demo Credentials
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Guest Credentials Modal (Flat Design) */}
+      {showGuestAccess && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-md bg-white border-2 border-gray-900 rounded-lg p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">
+                  Demo Admin Credentials
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Pre-configured viewer account for test assessment.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGuestAccess(false)}
+                className="p-1 rounded text-gray-400 hover:text-gray-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="bg-gray-100 p-3 rounded-md flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Guest Access</h3>
-                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-300">Use the demo credentials below.</p>
+                  <span className="text-[10px] uppercase font-bold text-gray-500 block">
+                    Email
+                  </span>
+                  <span className="text-sm font-semibold text-gray-900">
+                    guest@gmail.com
+                  </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowGuestAccess(false)}
-                  className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white"
-                  aria-label="Close guest access dialog"
+                  onClick={() => copyToClipboard("guest@gmail.com", "email")}
+                  className="px-2.5 py-1 rounded bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1 cursor-pointer"
                 >
-                  <XMarkIcon className="h-5 w-5" />
+                  {copiedField === "email" ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedField === "email" ? "Copied" : "Copy"}</span>
                 </button>
               </div>
 
-              <div className="space-y-3">
-                <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-3 dark:border-white/10 dark:bg-slate-950/40">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300">Email</p>
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">guest@gmail.com</p>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard("guest@gmail.com", "email")}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
-                    >
-                      {copiedField === "email" ? <CheckIcon className="h-4 w-4" /> : <ClipboardDocumentIcon className="h-4 w-4" />}
-                      {copiedField === "email" ? "Copied" : "Copy"}
-                    </button>
-                  </div>
+              <div className="bg-gray-100 p-3 rounded-md flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-500 block">
+                    Password
+                  </span>
+                  <span className="text-sm font-semibold text-gray-900">
+                    12345678
+                  </span>
                 </div>
-
-                <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-3 dark:border-white/10 dark:bg-slate-950/40">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300">Password</p>
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">12345678</p>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard("12345678", "password")}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
-                    >
-                      {copiedField === "password" ? <CheckIcon className="h-4 w-4" /> : <ClipboardDocumentIcon className="h-4 w-4" />}
-                      {copiedField === "password" ? "Copied" : "Copy"}
-                    </button>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard("12345678", "password")}
+                  className="px-2.5 py-1 rounded bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1 cursor-pointer"
+                >
+                  {copiedField === "password" ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedField === "password" ? "Copied" : "Copy"}</span>
+                </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleFillGuest}
+                className="flex-1 h-11 rounded-md bg-blue-600 text-white font-bold text-xs uppercase hover:bg-blue-700 cursor-pointer"
+              >
+                Apply to Form &amp; Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,643 +1,572 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import clsx from "clsx";
 import Link from "next/link";
+import {
+  ArrowUpRight,
+  Mail,
+  MapPin,
+  ExternalLink,
+  Github,
+  Linkedin,
+  Briefcase,
+  GraduationCap,
+  Code2,
+  Database,
+  Layers,
+  Cpu,
+  CheckCircle2,
+  Server,
+  Zap,
+} from "lucide-react";
 
 export default function HomePage() {
-  const [tab, setTab] = useState("btech");
-  const [themeMode, setThemeMode] = useState("light");
-  const journey = ["HTML", "PHP", "Laravel", "React", "MERN", "Next.js"];
-
-  const applyTheme = (mode) => {
-    const root = document.documentElement;
-    root.classList.remove("light", "dark");
-    root.classList.add(mode);
-    root.setAttribute("data-theme", mode);
-  };
-
-  const education = {
-    btech: {
-      title: "8.01 CGPA (2022 - 2025)",
-      color: "text-blue-500",
-      data: [
-        `"degree": "B.Tech"`,
-        `"cgpa": 8.01`,
-        `"achievement": "Distinction in B.Tech"`,
-      ],
+  const skillsData = [
+    {
+      category: "Frontend Development",
+      color: "border-blue-500 text-blue-600 bg-blue-50",
+      skills: ["React.js", "Next.js", "HTML5", "CSS3", "JavaScript", "Tailwind CSS", "MUI"],
     },
-    poly: {
-      title: "82% (2019 - 2022)",
-      color: "text-red-400",
-      data: [
-        `"degree": "Polytechnic"`,
-        `"percentage": 82`,
-        `"achievement": "Honors in Diploma"`,
-      ],
+    {
+      category: "Backend & APIs",
+      color: "border-emerald-500 text-emerald-600 bg-emerald-50",
+      skills: ["Node.js", "Express.js", "REST APIs", "API Integration"],
     },
-    "10th": {
-      title: "10 CGPA (2017)",
-      color: "text-green-500",
-      data: [
-        `"standard": "10th"`,
-        `"cgpa": 10.0`,
-        `"achievement": "10 CGPA in 10th"`,
-      ],
+    {
+      category: "Databases & ORM",
+      color: "border-amber-500 text-amber-600 bg-amber-50",
+      skills: ["MySQL", "MongoDB", "Prisma ORM", "IndexedDB"],
     },
-  };
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 768px)");
-    const setDefaultTab = (isDesktop) => {
-      setTab(isDesktop ? "all" : "btech");
-    };
-
-    setDefaultTab(mediaQuery.matches);
-
-    const handleChange = (event) => {
-      setDefaultTab(event.matches);
-    };
-
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const initialTheme =
-      savedTheme === "dark" || savedTheme === "light"
-        ? savedTheme
-        : prefersDark
-          ? "dark"
-          : "light";
-
-    setThemeMode(initialTheme);
-    applyTheme(initialTheme);
-  }, []);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const syncThemeMode = () => {
-      const mode =
-        root.getAttribute("data-theme") === "dark" || root.classList.contains("dark")
-          ? "dark"
-          : "light";
-      setThemeMode(mode);
-    };
-
-    syncThemeMode();
-
-    const observer = new MutationObserver(syncThemeMode);
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  const setTheme = (mode) => {
-    setThemeMode(mode);
-    localStorage.setItem("theme", mode);
-    applyTheme(mode);
-  };
-
-  return (
-    <main
-      className={clsx(
-        "relative pt-24 md:pt-28 px-4 md:px-10 pb-12 min-h-screen overflow-x-hidden transition-colors duration-500",
-        "bg-[radial-gradient(circle_at_8%_10%,#e0f2fe_0%,#f8fafc_45%,#eef2ff_100%)]",
-        "dark:bg-[radial-gradient(circle_at_12%_15%,#0f172a_0%,#0b0b0f_45%,#09090b_100%)]"
-      )}
-    >
-      <div className="pointer-events-none absolute -top-20 -left-24 h-72 w-72 rounded-full bg-cyan-300/30 dark:bg-cyan-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute top-28 -right-24 h-72 w-72 rounded-full bg-indigo-300/20 dark:bg-indigo-500/15 blur-3xl" />
-
-      {/* ================= HERO ================= */}
-      <section className="relative z-10 max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 lg:gap-14 items-center rounded-3xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-900/35 backdrop-blur-xl px-5 py-8 md:px-8 md:py-10 shadow-[0_22px_60px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_70px_rgba(2,6,23,0.55)]">
-        
-        {/* LEFT */}
-        <div className="max-w-xl">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-gray-500 dark:text-gray-400 text-base md:text-lg tracking-wide">
-            Hello, I’m
-            </p>
-
-            <div className="inline-flex items-center rounded-xl border border-gray-200/80 dark:border-white/10 bg-white/75 dark:bg-slate-900/65 p-1">
-              {/* <button
-                onClick={() => setTheme("light")}
-                className={clsx(
-                  "px-3 py-1.5 text-xs rounded-lg transition font-medium",
-                  themeMode === "light"
-                    ? "bg-white text-gray-900 shadow"
-                    : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                )}
-              >
-                Light
-              </button> */}
-              {/* <button
-                onClick={() => setTheme("dark")}
-                className={clsx(
-                  "px-3 py-1.5 text-xs rounded-lg transition font-medium",
-                  themeMode === "dark"
-                    ? "bg-slate-900 text-white shadow"
-                    : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                )}
-              >
-                Dark
-              </button> */}
-            </div>
-          </div>
-
-          
-
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mt-2 leading-[1.03]">
-            Mohd Mizna Ansari
-          </h1>
-
-          <p className="mt-4 text-gray-600 dark:text-gray-400 max-w-xl text-base md:text-lg leading-relaxed">
-            I started with HTML, then grew through PHP, Laravel, React, MERN, and now Next.js.
-          </p>
-
-          <p className="mt-2 text-sm md:text-base text-gray-500 dark:text-gray-400 max-w-xl">
-            I keep learning new technologies every day and building better products with each step.
-          </p>
-
-          <div className="mt-5 flex flex-wrap gap-2">
-            {journey.map((step) => (
-              <span
-                key={step}
-                className="px-3 py-1 text-xs md:text-sm rounded-full bg-white/80 dark:bg-slate-800/70 border border-sky-100 dark:border-slate-600 text-gray-700 dark:text-gray-200"
-              >
-                {step}
-              </span>
-            ))}
-          </div>
-
-          {/* BUTTONS */}
-          <div className="mt-7 flex flex-wrap gap-3">
-            {/* <button
-              className={clsx(
-                "px-6 py-3 rounded-xl font-semibold transition-all",
-                "bg-gradient-to-r from-[#0ea5e9] to-[#22d3ee]",
-                "text-white shadow-[0_12px_30px_rgba(14,165,233,0.35)] hover:-translate-y-0.5"
-              )}
-            >
-              View Resume
-            </button> */}
-
-            <Link
-            href={'/contact'}
-              className={clsx(
-                "px-6 py-3 rounded-xl transition-all border",
-                "border-gray-300 dark:border-white/10",
-                "text-gray-700 dark:text-gray-300",
-                "bg-white/60 dark:bg-white/5 backdrop-blur-md",
-                "hover:bg-white dark:hover:bg-white/10"
-              )}
-            >
-              Let’s Connect
-            </Link>
-          </div>
-        </div>
-
-        {/* RIGHT IMAGE */}
-        <motion.div
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex justify-center relative"
-        >
-          {/* Glow background */}
-          <div className="absolute w-72 h-72 md:w-80 md:h-80 bg-[#38bdf8]/30 blur-3xl rounded-full" />
-
-          {/* Floating Animation */}
-          <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 3, repeat: Infinity }}
-            className="rounded-[28px] border border-white/70 dark:border-white/10 bg-white/55 dark:bg-white/5 p-2 md:p-3 shadow-[0_20px_60px_rgba(15,23,42,0.14)]"
-          >
-            <LearningJourneyBoard journey={journey} />
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* ================= EDUCATION ================= */}
-      <section className="relative z-10 max-w-7xl mx-auto mt-12 md:mt-14">
-        <div
-          className={clsx(
-            "rounded-3xl p-5 md:p-6 backdrop-blur-xl border shadow-xl transition",
-            "bg-white/70 dark:bg-slate-900/35",
-            "border-gray-200 dark:border-white/10"
-          )}
-        >
-          {/* Header */}
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-gray-200/80 dark:border-white/10 bg-white/65 dark:bg-slate-900/45 px-3 py-2">
-            <h2 className="font-semibold text-gray-800 dark:text-white">
-              &lt; My Education /&gt;
-            </h2>
-            <span className="text-xs text-gray-400">Academic Milestones</span>
-          </div>
-
-          {/* Tabs */}
-          <div className="flex flex-wrap gap-2 mb-6 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white/60 dark:bg-slate-900/45 p-1.5">
-            {[
-              { id: "all", label: "All" },
-              { id: "btech", label: "B.Tech" },
-              { id: "poly", label: "Polytechnic" },
-              { id: "10th", label: "Matriculation" },
-            ].map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id)}
-                className={clsx(
-                  item.id === "all" && "hidden md:inline-block",
-                  "px-4 py-2 rounded-lg text-sm font-medium transition",
-                  tab === item.id
-                    ? "bg-white dark:bg-white/10 shadow text-black dark:text-white"
-                    : "text-gray-500 hover:text-black hover:bg-white/70 dark:hover:text-white"
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Cards */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(tab === "all" || tab === "btech") && (
-              <Card
-                title={education.btech.title}
-                color={education.btech.color}
-                data={education.btech.data}
-              />
-            )}
-
-            {(tab === "all" || tab === "poly") && (
-              <Card
-                title={education.poly.title}
-                color={education.poly.color}
-                data={education.poly.data}
-              />
-            )}
-
-            {(tab === "all" || tab === "10th") && (
-              <Card
-                title={education["10th"].title}
-                color={education["10th"].color}
-                data={education["10th"].data}
-              />
-            )}
-          </div>
-
-          {/* Footer */}
-          <div className="mt-6 text-center text-gray-400 text-sm tracking-[0.2em]">
-            {"</Coding | Learning | Building>"}
-          </div>
-        </div>
-      </section>
-
-      <motion.section
-        initial={{ opacity: 0, y: 22 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.35 }}
-        transition={{ duration: 0.55 }}
-        className="relative z-10 max-w-7xl mx-auto mt-10 md:mt-12"
-      >
-        <div className="rounded-3xl border border-white/60 dark:border-white/10 bg-white/75 dark:bg-slate-900/40 backdrop-blur-xl p-6 md:p-8 shadow-[0_18px_45px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_55px_rgba(2,6,23,0.5)]">
-          <p className="text-xs md:text-sm tracking-[0.28em] text-sky-600 dark:text-sky-300 font-semibold">
-            STILL MORE TO SEE
-          </p>
-
-          <h2 className="mt-2 text-2xl md:text-4xl font-bold text-gray-900 dark:text-white leading-tight">
-            We&apos;re not done yet. Check out my Experience and Projects.
-          </h2>
-
-          <p className="mt-3 text-gray-600 dark:text-gray-300 text-sm md:text-base max-w-2xl">
-            You&apos;ll love the real-world work, technical depth, and product-focused impact.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/experience"
-              className="px-5 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0ea5e9] to-[#22d3ee] shadow-[0_12px_30px_rgba(14,165,233,0.35)] hover:-translate-y-0.5 transition"
-            >
-              Check Experience
-            </Link>
-
-            <Link
-              href="/projects"
-              className="px-5 py-2.5 rounded-xl border border-gray-300 dark:border-white/10 text-gray-700 dark:text-gray-200 bg-white/70 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 transition"
-            >
-              Explore Projects
-            </Link>
-          </div>
-        </div>
-      </motion.section>
-    </main>
-  );
-}
-
-/* ================= CARD ================= */
-function Card({ title, color, data }) {
-  return (
-    <motion.div
-      whileHover={{ y: -6, scale: 1.01 }}
-      transition={{ type: "spring", stiffness: 220, damping: 16 }}
-      className={clsx(
-        "rounded-2xl p-4 transition-all overflow-hidden",
-        "bg-white dark:bg-[#111]",
-        "border border-gray-200 dark:border-white/10",
-        "shadow-[0_10px_30px_rgba(15,23,42,0.08)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.14)]"
-      )}
-    >
-      <div className="flex items-center justify-between">
-        <p className={clsx("font-semibold", color)}>{title}</p>
-        <span className="text-[10px] uppercase tracking-widest text-gray-400">score</span>
-      </div>
-
-      <pre className="mt-3 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words border-t border-dashed border-gray-200 dark:border-white/10 pt-3">
-        {"{\n"}
-        {data.map((line, i) => (
-          <div key={i} className="ml-2">
-            {line}
-          </div>
-        ))}
-        {"\n}"}
-      </pre>
-    </motion.div>
-  );
-}
-
-function LearningJourneyBoard({ journey }) {
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [isDark, setIsDark] = useState(false);
-  const [hoveredNode, setHoveredNode] = useState(null);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const syncTheme = () => {
-      setIsDark(root.classList.contains("dark") || root.getAttribute("data-theme") === "dark");
-    };
-
-    syncTheme();
-
-    const observer = new MutationObserver(syncTheme);
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  const handleMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-
-    setTilt({
-      x: (0.5 - y) * 12,
-      y: (x - 0.5) * 12,
-    });
-
-    const svgX = x * 520;
-    const svgY = y * 420;
-
-    let closest = null;
-    let minDistance = Number.POSITIVE_INFINITY;
-
-    for (const node of nodes) {
-      const dx = svgX - node.x;
-      const dy = svgY - node.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        closest = node.label;
-      }
-    }
-
-    setHoveredNode(minDistance <= 42 ? closest : null);
-  };
-
-  const handleLeave = () => {
-    setTilt({ x: 0, y: 0 });
-    setHoveredNode(null);
-  };
-
-  const palette = isDark
-    ? {
-        boardStart: "#0f172a",
-        boardEnd: "#020617",
-        boardStroke: "#334155",
-        panelStart: "#111827",
-        panelEnd: "#0b1220",
-        panelStroke: "#334155",
-        text: "#e2e8f0",
-        muted: "#94a3b8",
-        primary: "#38bdf8",
-        link: "#475569",
-        nodeBg: {
-          HTML: "#1e293b",
-          PHP: "#312e81",
-          Laravel: "#7f1d1d",
-          React: "#0f766e",
-          MERN: "#14532d",
-          "Next.js": "#111827",
-        },
-      }
-    : {
-        boardStart: "#ecfeff",
-        boardEnd: "#dbeafe",
-        boardStroke: "#bfdbfe",
-        panelStart: "#ffffff",
-        panelEnd: "#f8fafc",
-        panelStroke: "#dbeafe",
-        text: "#0f172a",
-        muted: "#475569",
-        primary: "#2563eb",
-        link: "#94a3b8",
-        nodeBg: {
-          HTML: "#fff7ed",
-          PHP: "#eef2ff",
-          Laravel: "#fef2f2",
-          React: "#ecfeff",
-          MERN: "#f0fdf4",
-          "Next.js": "#f8fafc",
-        },
-      };
-
-  const coordinates = [
-    { x: 84, y: 210 },
-    { x: 152, y: 150 },
-    { x: 228, y: 118 },
-    { x: 308, y: 118 },
-    { x: 384, y: 150 },
-    { x: 452, y: 210 },
+    {
+      category: "Caching & Queues",
+      color: "border-purple-500 text-purple-600 bg-purple-50",
+      skills: ["Redis", "BullMQ (Asynchronous Background Jobs)"],
+    },
+    {
+      category: "Tools & Cloud Services",
+      color: "border-sky-500 text-sky-600 bg-sky-50",
+      skills: ["Cloudflare R2", "GitHub", "OneSignal", "Vercel"],
+    },
   ];
 
-  const nodes = journey.slice(0, coordinates.length).map((label, index) => ({
-    label,
-    ...coordinates[index],
-  }));
+  const experienceData = [
+    {
+      role: "Full Stack Developer",
+      company: "A2D Eats Pvt. Ltd.",
+      type: "Full-Time",
+      period: "Oct 2025 – Present",
+      isCurrent: true,
+      points: [
+        "Build and maintain full-stack web applications using Next.js, React, Prisma and MySQL.",
+        "Develop responsive user interfaces and integrate frontend applications with backend APIs.",
+        "Use BullMQ for background jobs and asynchronous processing of high-volume tasks.",
+      ],
+      tags: ["Next.js", "React", "Prisma", "MySQL", "BullMQ", "Redis"],
+    },
+    {
+      role: "Frontend Developer Intern",
+      company: "A2D Eats Pvt. Ltd.",
+      type: "Internship",
+      period: "Apr 2025 – Sep 2025",
+      isCurrent: false,
+      points: [
+        "Built responsive and user-friendly interfaces using React.js and MUI.",
+        "Integrated REST APIs and managed frontend data with IndexedDB.",
+        "Worked on production-oriented frontend features and collaborated on application development.",
+      ],
+      tags: ["React.js", "MUI", "REST APIs", "IndexedDB", "JavaScript"],
+    },
+  ];
+
+  const featuredProjects = [
+    {
+      title: "E-Passbook",
+      subtitle: "Digital Passbook Management System",
+      date: "June 2026",
+      desc: "Developed a digital passbook management system using Next.js and Prisma. Implemented database integration and transaction management with a responsive UI.",
+      liveUrl: "https://epassbook-nextjs.vercel.app/",
+      tags: ["Next.js", "Prisma", "MySQL", "Tailwind CSS"],
+      badgeColor: "bg-blue-100 text-blue-700",
+    },
+    {
+      title: "ShieldKing",
+      subtitle: "Full-Stack E-Commerce Website",
+      date: "March 2026",
+      desc: "Developed a production full-stack e-commerce platform with Next.js. Implemented product browsing, shopping cart, orders, authentication, product management, and real-time order tracking.",
+      liveUrl: "https://shieldking.com.au/",
+      tags: ["Next.js", "React", "E-Commerce", "Auth", "REST APIs"],
+      badgeColor: "bg-emerald-100 text-emerald-700",
+    },
+  ];
+
+  const educationData = [
+    {
+      degree: "B.Tech in Computer Science and Engineering",
+      institution: "Prasad Institute of Technology, Jaunpur (AKTU)",
+      score: "CGPA: 8.01",
+      period: "Aug 2022 – July 2025",
+      badge: "Degree",
+      badgeBg: "bg-blue-600 text-white",
+    },
+    {
+      degree: "Diploma in Computer Science and Engineering",
+      institution: "Prasad Polytechnic, Jaunpur (BTEUP)",
+      score: "Percentage: 82%",
+      period: "Aug 2019 – July 2022",
+      badge: "Diploma",
+      badgeBg: "bg-emerald-600 text-white",
+    },
+    {
+      degree: "Class X (Matriculation)",
+      institution: "Smt Ramrati Devi Sr Sec School, Mau (CBSE)",
+      score: "CGPA: 10",
+      period: "Apr 2016 – Mar 2017",
+      badge: "Class X",
+      badgeBg: "bg-amber-600 text-white",
+    },
+  ];
 
   return (
-    <motion.div
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      animate={{ rotateX: tilt.x, rotateY: tilt.y }}
-      transition={{ type: "spring", stiffness: 180, damping: 16 }}
-      style={{ transformPerspective: 900 }}
-      className="relative z-10"
-    >
-      <svg
-        viewBox="0 0 520 420"
-        className="w-[290px] sm:w-[340px] md:w-[420px] h-auto"
-        role="img"
-        aria-label="Interactive learning journey board"
-      >
-        <defs>
-          <linearGradient id="journeyBoard" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={palette.boardStart} />
-            <stop offset="100%" stopColor={palette.boardEnd} />
-          </linearGradient>
-          <linearGradient id="journeyPanel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={palette.panelStart} />
-            <stop offset="100%" stopColor={palette.panelEnd} />
-          </linearGradient>
-        </defs>
+    <main className="min-h-screen bg-white text-gray-900">
+      {/* =========================================================================
+          HERO SECTION: FLAT POSTER-INSPIRED DESIGN WITH SOLID COLOR BLOCKING
+      ========================================================================= */}
+      <section className="relative w-full bg-white border-b border-gray-200 overflow-hidden">
+        {/* Flat geometric background shapes */}
+        <div
+          className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-blue-50 -z-10"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute top-1/2 -left-20 w-64 h-64 bg-emerald-50 rounded-lg rotate-12 -z-10"
+          aria-hidden="true"
+        />
 
-        <rect x="20" y="20" width="480" height="360" rx="36" fill="url(#journeyBoard)" opacity="0.95" />
-        <rect x="20" y="20" width="480" height="360" rx="36" fill="none" stroke={palette.boardStroke} strokeOpacity="0.85" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Left Column: Heading, Info, and CTAs */}
+            <div className="lg:col-span-8 space-y-6">
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-xs sm:text-sm font-semibold uppercase tracking-wider">
+                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                <span>Full Stack Developer • Available for Opportunities</span>
+              </div>
 
-        <motion.g animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3.8 }}>
-          <ellipse cx="260" cy="348" rx="160" ry="24" fill={palette.link} opacity="0.2" />
+              {/* Title & Name */}
+              <div className="space-y-2">
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 tracking-tight leading-[1.05]">
+                  Mohd Mizna <span className="text-blue-600">Ansari</span>
+                </h1>
+                <p className="text-xl sm:text-2xl font-bold text-gray-700">
+                  Building Scalable, Production-Ready Web Applications
+                </p>
+              </div>
 
-          <rect x="60" y="74" width="400" height="260" rx="20" fill="url(#journeyPanel)" stroke={palette.panelStroke} />
-          <text x="84" y="102" fill={palette.muted} fontSize="12" fontFamily="monospace">{"// my-learning-roadmap.ts"}</text>
-          <text x="84" y="124" fill={palette.primary} fontSize="12" fontFamily="monospace">{"const nextGoal = 'learn more, build more';"}</text>
+              {/* Summary */}
+              <p className="text-base sm:text-lg text-gray-600 leading-relaxed max-w-3xl">
+                Full Stack Developer with 1+ year of experience and 6 months of frontend internship experience. Skilled in{" "}
+                <strong className="text-gray-900 font-semibold">Next.js, React, Node.js, Prisma, MySQL, Redis,</strong> and{" "}
+                <strong className="text-gray-900 font-semibold">BullMQ</strong>. Passionate about architecting scalable systems and delivering responsive, user-friendly digital products.
+              </p>
 
-          <polyline
-            points="84,210 152,150 228,118 308,118 384,150 452,210"
-            fill="none"
-            stroke={palette.link}
-            strokeWidth="2"
-            strokeDasharray="6 5"
-          />
+              {/* Quick Contact Chips */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 text-xs sm:text-sm font-medium">
+                  <MapPin className="w-4 h-4 text-blue-600" />
+                  <span>Mau, Uttar Pradesh</span>
+                </div>
+                <a
+                  href="mailto:miznaansari@gmail.com"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs sm:text-sm font-medium transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-blue-600" />
+                  <span>miznaansari@gmail.com</span>
+                </a>
+              </div>
 
-          <motion.circle
-            r="4"
-            fill={palette.primary}
-            animate={{
-              cx: [84, 152, 228, 308, 384, 452],
-              cy: [210, 150, 118, 118, 150, 210],
-            }}
-            transition={{ duration: 5.8, repeat: Infinity, ease: "linear" }}
-          />
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-4 pt-4">
+                <Link
+                  href="/projects"
+                  className="h-14 px-8 rounded-md bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 text-base hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all duration-200"
+                >
+                  <span>Explore Projects</span>
+                  <ArrowUpRight className="w-5 h-5" />
+                </Link>
 
-          {nodes.map((node, index) => (
-            <motion.g
-              key={node.label}
-              animate={{ y: [0, index % 2 === 0 ? -3 : 3, 0] }}
-              transition={{ duration: 2.4 + index * 0.2, repeat: Infinity }}
+                <Link
+                  href="/contact"
+                  className="h-14 px-8 rounded-md border-4 border-gray-900 bg-transparent text-gray-900 font-bold flex items-center justify-center gap-2 text-base hover:bg-gray-900 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200"
+                >
+                  <span>Let&apos;s Connect</span>
+                </Link>
+
+                <a
+                  href="https://www.linkedin.com/in/miznaansari"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="h-14 px-5 rounded-md bg-gray-100 text-gray-700 hover:bg-blue-50 hover:text-blue-600 flex items-center justify-center gap-2 text-base font-semibold transition-all duration-200"
+                >
+                  <Linkedin className="w-5 h-5" />
+                  <span className="hidden sm:inline">LinkedIn</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Right Column: Flat Geometric Stats Poster */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="bg-blue-600 text-white p-6 sm:p-8 rounded-lg space-y-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-blue-200 block">
+                  Current Status
+                </span>
+                <h3 className="text-2xl font-bold leading-tight">
+                  Full Stack Developer at A2D Eats Pvt. Ltd.
+                </h3>
+                <p className="text-sm text-blue-100 leading-relaxed">
+                  Shipping enterprise web features, building background job queues with BullMQ, and managing relational databases with Prisma &amp; MySQL.
+                </p>
+                <div className="pt-2 border-t border-blue-500/60 flex items-center justify-between text-xs font-semibold text-blue-100">
+                  <span>LOCATION: MAU / REMOTELY</span>
+                  <span>OCT 2025 – PRESENT</span>
+                </div>
+              </div>
+
+              {/* Highlights Color Blocks */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-emerald-50 border-2 border-emerald-500 p-5 rounded-lg">
+                  <div className="text-3xl font-extrabold text-emerald-600">1+ Year</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 mt-1">
+                    Full Stack Exp
+                  </div>
+                </div>
+
+                <div className="bg-amber-50 border-2 border-amber-500 p-5 rounded-lg">
+                  <div className="text-3xl font-extrabold text-amber-600">8.01</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-amber-800 mt-1">
+                    B.Tech CGPA
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          EXPERIENCE SECTION: COLOR-BLOCK CARDS (A2D EATS PVT. LTD.)
+      ========================================================================= */}
+      <section className="w-full bg-gray-50 border-b border-gray-200 py-16 sm:py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider mb-2">
+                <Briefcase className="w-3.5 h-3.5" /> Work Experience
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+                Professional Journey
+              </h2>
+            </div>
+            <Link
+              href="/experience"
+              className="text-sm font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 group"
             >
-              {hoveredNode === node.label && (
-                <motion.circle
-                  cx={node.x}
-                  cy={node.y}
-                  r="34"
-                  fill={palette.primary}
-                  opacity="0.18"
-                  animate={{ scale: [1, 1.08, 1], opacity: [0.12, 0.22, 0.12] }}
-                  transition={{ duration: 1.6, repeat: Infinity }}
-                />
-              )}
-              <circle
-                cx={node.x}
-                cy={node.y}
-                r="26"
-                fill={palette.nodeBg[node.label] ?? (isDark ? "#0f172a" : "#ffffff")}
-                stroke={hoveredNode === node.label ? palette.primary : palette.panelStroke}
-                strokeWidth={hoveredNode === node.label ? "2.4" : "1"}
-              />
-              <text
-                x={node.x}
-                y={node.y + 4}
-                textAnchor="middle"
-                fill={hoveredNode === node.label ? palette.primary : palette.text}
-                fontSize="10"
-                fontWeight="700"
-                fontFamily="monospace"
+              <span>View full timeline</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </Link>
+          </div>
+
+          <div className="space-y-6">
+            {experienceData.map((exp, idx) => (
+              <div
+                key={idx}
+                className="bg-white rounded-lg p-6 sm:p-8 border border-gray-200 transition-all duration-200 hover:scale-[1.01]"
               >
-                {node.label}
-              </text>
-            </motion.g>
-          ))}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <h3 className="text-xl sm:text-2xl font-bold text-gray-900">
+                        {exp.role}
+                      </h3>
+                      {exp.isCurrent && (
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                          Current Role
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-base font-semibold text-blue-600 mt-0.5">
+                      {exp.company} • <span className="text-gray-500 font-normal">{exp.type}</span>
+                    </p>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-md self-start sm:self-auto">
+                    {exp.period}
+                  </div>
+                </div>
 
-          <rect x="184" y="258" width="152" height="46" rx="14" fill={isDark ? "#111827" : "#eff6ff"} stroke={palette.panelStroke} />
-          <text x="260" y="279" textAnchor="middle" fill={palette.muted} fontSize="10" fontFamily="monospace">{"currentStatus"}</text>
-          <text x="260" y="294" textAnchor="middle" fill={palette.primary} fontSize="11" fontFamily="monospace">{hoveredNode ? `focused: ${hoveredNode}` : "learning and building daily"}</text>
+                <div className="py-4 space-y-2.5">
+                  {exp.points.map((pt, pIdx) => (
+                    <div key={pIdx} className="flex items-start gap-2.5 text-sm sm:text-base text-gray-700">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>{pt}</span>
+                    </div>
+                  ))}
+                </div>
 
-          <motion.circle
-            cx="404"
-            cy="98"
-            r="4"
-            fill={palette.primary}
-            animate={{ scale: [1, 1.4, 1], opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2.2, repeat: Infinity }}
-          />
-          <motion.circle
-            cx="116"
-            cy="292"
-            r="4"
-            fill={isDark ? "#34d399" : "#059669"}
-            animate={{ scale: [1, 1.4, 1], opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2.8, repeat: Infinity, delay: 0.3 }}
-          />
-        </motion.g>
-      </svg>
+                <div className="pt-4 border-t border-gray-100 flex flex-wrap gap-2">
+                  {exp.tags.map((tag, tIdx) => (
+                    <span
+                      key={tIdx}
+                      className="px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-700"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <motion.div
-        className={clsx(
-          "absolute -top-2 -left-2 px-3 py-1 rounded-full text-xs font-semibold shadow border",
-          isDark
-            ? "bg-slate-900/90 text-slate-100 border-slate-700"
-            : "bg-white/90 text-[#0f172a] border-white/70"
-        )}
-        animate={{ y: [0, -6, 0] }}
-        transition={{ repeat: Infinity, duration: 2.8 }}
-      >
-        Growth Mindset
-      </motion.div>
+      {/* =========================================================================
+          FEATURED PROJECTS: COLOR-BLOCK CARDS (E-PASSBOOK & SHIELDKING)
+      ========================================================================= */}
+      <section className="w-full bg-white border-b border-gray-200 py-16 sm:py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-2">
+                <Code2 className="w-3.5 h-3.5" /> Built &amp; Deployed
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+                Featured Projects
+              </h2>
+            </div>
+            <Link
+              href="/projects"
+              className="text-sm font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 group"
+            >
+              <span>Explore all projects</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </Link>
+          </div>
 
-      <motion.div
-        className={clsx(
-          "absolute top-6 -right-3 px-3 py-1 rounded-full text-xs font-semibold shadow border",
-          isDark
-            ? "bg-slate-900/90 text-slate-100 border-slate-700"
-            : "bg-white/90 text-[#0f172a] border-white/70"
-        )}
-        animate={{ y: [0, -6, 0] }}
-        transition={{ repeat: Infinity, duration: 3.1, delay: 0.3 }}
-      >
-        Practical Builder
-      </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {featuredProjects.map((project, idx) => (
+              <div
+                key={idx}
+                className="bg-gray-50 border border-gray-200 rounded-lg p-6 sm:p-8 flex flex-col justify-between transition-all duration-200 hover:scale-[1.02] hover:bg-blue-50/40"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${project.badgeColor}`}>
+                      {project.date}
+                    </span>
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800"
+                    >
+                      <span>Live Site</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
 
-      <motion.div
-        className={clsx(
-          "absolute bottom-6 -right-2 px-3 py-1 rounded-full text-xs font-semibold shadow border",
-          isDark
-            ? "bg-slate-900/90 text-slate-100 border-slate-700"
-            : "bg-white/90 text-[#0f172a] border-white/70"
-        )}
-        animate={{ y: [0, -6, 0] }}
-        transition={{ repeat: Infinity, duration: 2.5, delay: 0.5 }}
-      >
-        Always Improving
-      </motion.div>
-    </motion.div>
+                  <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                    {project.title}
+                  </h3>
+                  <p className="text-sm font-semibold text-blue-600 mt-1 mb-4">
+                    {project.subtitle}
+                  </p>
+
+                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed mb-6">
+                    {project.desc}
+                  </p>
+                </div>
+
+                <div>
+                  <div className="flex flex-wrap gap-2 mb-6">
+                    {project.tags.map((tag, tIdx) => (
+                      <span
+                        key={tIdx}
+                        className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-gray-200 text-gray-700"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full h-12 rounded-md bg-blue-600 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-blue-700 transition-colors"
+                  >
+                    <span>Launch Live Preview</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          TECHNICAL SKILLS MATRIX: FLAT GEOMETRIC CATEGORIES
+      ========================================================================= */}
+      <section className="w-full bg-gray-50 border-b border-gray-200 py-16 sm:py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">
+              <Cpu className="w-3.5 h-3.5" /> Technical Arsenal
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+              Skills &amp; Technologies
+            </h2>
+            <p className="text-base text-gray-600 mt-2">
+              Production tooling and stack components utilized across full-stack systems.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {skillsData.map((group, idx) => (
+              <div
+                key={idx}
+                className="bg-white border-2 border-gray-200 rounded-lg p-6 hover:border-blue-500 transition-colors duration-200"
+              >
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+                  <h3 className="text-lg font-bold text-gray-900">
+                    {group.category}
+                  </h3>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${group.color}`}>
+                    0{idx + 1}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {group.skills.map((skill, sIdx) => (
+                    <span
+                      key={sIdx}
+                      className="px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-gray-100 text-gray-800"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {/* Languages Card */}
+            <div className="bg-white border-2 border-gray-200 rounded-lg p-6 hover:border-emerald-500 transition-colors duration-200">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+                <h3 className="text-lg font-bold text-gray-900">
+                  Languages
+                </h3>
+                <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-500">
+                  06
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1.5 rounded-md text-sm font-semibold bg-gray-100 text-gray-800">
+                  Hindi (Native)
+                </span>
+                <span className="px-3 py-1.5 rounded-md text-sm font-semibold bg-gray-100 text-gray-800">
+                  English (Professional)
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          EDUCATION SECTION: ACCURATE ACADEMIC CREDENTIALS
+      ========================================================================= */}
+      <section className="w-full bg-white border-b border-gray-200 py-16 sm:py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider mb-2">
+              <GraduationCap className="w-3.5 h-3.5" /> Academic Background
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+              Education &amp; Qualifications
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {educationData.map((edu, idx) => (
+              <div
+                key={idx}
+                className="bg-gray-50 border border-gray-200 rounded-lg p-6 sm:p-8 flex flex-col justify-between transition-all duration-200 hover:scale-[1.02]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${edu.badgeBg}`}>
+                      {edu.badge}
+                    </span>
+                    <span className="text-xs font-semibold text-gray-500">
+                      {edu.period}
+                    </span>
+                  </div>
+
+                  <h3 className="text-xl font-bold text-gray-900 leading-snug">
+                    {edu.degree}
+                  </h3>
+                  <p className="text-sm text-gray-600 mt-2">
+                    {edu.institution}
+                  </p>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-gray-200/70 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    Result
+                  </span>
+                  <span className="text-base font-extrabold text-blue-600">
+                    {edu.score}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          CTA BANNER: VIBRANT SOLID BLUE COLOR BLOCK
+      ========================================================================= */}
+      <section className="w-full bg-blue-600 text-white py-16 sm:py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="max-w-2xl space-y-4">
+            <span className="px-3 py-1 rounded-md bg-blue-700 text-white text-xs font-bold uppercase tracking-wider inline-block">
+              Open for Opportunities
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+              Let&apos;s Build Impactful Web Products Together.
+            </h2>
+            <p className="text-base sm:text-lg text-blue-100 leading-relaxed">
+              Based in Mau, Uttar Pradesh. Ready to collaborate on full-stack systems, engineering teams, and high-velocity web products.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4">
+            <Link
+              href="/contact"
+              className="h-14 px-8 rounded-md bg-white text-blue-600 font-bold flex items-center justify-center gap-2 hover:bg-gray-100 hover:scale-105 active:scale-95 transition-all text-base"
+            >
+              <span>Get in Touch</span>
+              <ArrowUpRight className="w-5 h-5" />
+            </Link>
+
+            <a
+              href="mailto:miznaansari@gmail.com"
+              className="h-14 px-8 rounded-md border-4 border-white bg-transparent text-white font-bold flex items-center justify-center gap-2 hover:bg-white hover:text-blue-600 hover:scale-105 active:scale-95 transition-all text-base"
+            >
+              <Mail className="w-5 h-5" />
+              <span>miznaansari@gmail.com</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

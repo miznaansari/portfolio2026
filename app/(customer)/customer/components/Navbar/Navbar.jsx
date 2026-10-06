@@ -3,71 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { motion } from "framer-motion";
-import { SunIcon, MoonIcon, Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { usePathname } from "next/navigation";
-
-function resolvePreferredTheme() {
-  const saved = localStorage.getItem("theme");
-  if (saved === "dark" || saved === "light") return saved;
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
-function applyTheme(mode) {
-  const root = document.documentElement;
-  root.classList.remove("light", "dark");
-  root.classList.add(mode);
-  root.setAttribute("data-theme", mode);
-}
-
-function readCurrentTheme() {
-  const root = document.documentElement;
-  if (root.getAttribute("data-theme") === "dark" || root.classList.contains("dark")) {
-    return "dark";
-  }
-  return "light";
-}
+import { Menu, X, ArrowUpRight, Mail } from "lucide-react";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [theme, setTheme] = useState("light");
   const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef(null);
-
-  useEffect(() => {
-    const initialTheme = localStorage.getItem("theme") || readCurrentTheme() || resolvePreferredTheme();
-
-    setTheme(initialTheme);
-    applyTheme(initialTheme);
-
-    const observer = new MutationObserver(() => {
-      setTheme(readCurrentTheme());
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "auto";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [menuOpen]);
-
-  const toggleTheme = () => {
-    const newTheme = theme === "dark" ? "light" : "dark";
-    setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-    applyTheme(newTheme);
-  };
 
   const navItems = [
     { name: "Home", href: "/" },
@@ -77,8 +19,15 @@ export default function Navbar() {
   ];
 
   useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "auto";
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
     const updateNavbarHeight = () => {
-      const navHeight = navRef.current?.offsetHeight ?? 0;
+      const navHeight = navRef.current?.offsetHeight ?? 68;
       document.documentElement.style.setProperty("--site-nav-h", `${navHeight}px`);
     };
 
@@ -88,100 +37,82 @@ export default function Navbar() {
     return () => {
       window.removeEventListener("resize", updateNavbarHeight);
     };
-  }, [menuOpen]);
+  }, []);
 
   return (
     <header
       ref={navRef}
       data-site-navbar="true"
       aria-label="Primary Navigation"
-      className="fixed top-0 left-0 w-full z-50 px-4 py-3"
+      className="sticky top-0 left-0 w-full z-50 bg-white border-b border-gray-200"
     >
-      <div
-        className={clsx(
-          "max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-3 rounded-2xl transition-all",
-          "backdrop-blur-xl border",
-          "bg-white/60 dark:bg-[#0f0f0f]/60",
-          "border-white/30 dark:border-white/10",
-          "shadow-lg dark:shadow-black/30"
-        )}
-      >
-        <Link href="/" className="flex items-center gap-2">
-          <img src="/icons/android-chrome-512x512.png" alt="Logo" className="w-10 h-10 rounded-full object-cover" />
-          <span className="font-semibold text-gray-800 dark:text-white text-sm sm:text-base">
-            Mohd Mizna Ansari
-          </span>
+      <div className="max-w-7xl mx-auto h-16 sm:h-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* Brand / Logo */}
+        <Link
+          href="/"
+          className="flex items-center gap-3 group select-none"
+          onClick={() => setMenuOpen(false)}
+        >
+          <div className="w-10 h-10 rounded-lg bg-blue-600 text-white font-extrabold flex items-center justify-center text-lg tracking-tight group-hover:scale-105 transition-transform duration-200">
+            MA
+          </div>
+          <div className="flex flex-col">
+            <span className="font-bold text-base sm:text-lg text-gray-900 leading-tight group-hover:text-blue-600 transition-colors">
+              Mohd Mizna Ansari
+            </span>
+            <span className="text-xs text-gray-500 font-medium">
+              Full Stack Developer
+            </span>
+          </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6">
+        {/* Desktop Nav Links */}
+        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
           {navItems.map((item) => {
             const active = pathname === item.href;
 
             return (
-              <Link key={item.href} href={item.href} className="relative">
-                <span
-                  className={clsx(
-                    "text-sm font-medium transition",
-                    active
-                      ? "text-[#0ea5e9]"
-                      : "text-gray-600 dark:text-gray-300 hover:text-[#0ea5e9]"
-                  )}
-                >
-                  {item.name}
-                </span>
-
-                {active && (
-                  <motion.div
-                    layoutId="portfolio-nav-underline"
-                    className="absolute left-0 -bottom-1 w-full h-[2px] bg-[#0ea5e9] rounded-full"
-                  />
+              <Link
+                key={item.href}
+                href={item.href}
+                className={clsx(
+                  "px-3.5 py-2 rounded-md text-sm font-semibold transition-all duration-200",
+                  active
+                    ? "bg-blue-50 text-blue-600 font-bold"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 )}
+              >
+                {item.name}
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className={clsx(
-              "p-2 rounded-xl transition-all",
-              "bg-white/40 dark:bg-white/10",
-              "hover:scale-105 active:scale-95",
-              "backdrop-blur-md"
-            )}
+        {/* Right Action / Contact Button */}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/contact"
+            className="hidden sm:inline-flex items-center gap-1.5 h-11 px-5 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all duration-200"
           >
-            {theme === "dark" ? (
-              <SunIcon className="w-5 h-5 text-yellow-400" />
-            ) : (
-              <MoonIcon className="w-5 h-5 text-gray-700" />
-            )}
-          </button>
+            <span>Let&apos;s Connect</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
 
+          {/* Mobile Menu Button */}
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-xl bg-white/40 dark:bg-white/10 backdrop-blur-md"
-            aria-label="Toggle mobile menu"
+            className="md:hidden p-2 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900 transition-colors"
+            aria-label="Toggle navigation menu"
           >
-            {menuOpen ? (
-              <XMarkIcon className="w-5 h-5 text-gray-700 dark:text-white" />
-            ) : (
-              <Bars3Icon className="w-5 h-5 text-gray-700 dark:text-white" />
-            )}
+            {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
       </div>
 
+      {/* Flat Mobile Drawer */}
       {menuOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="md:hidden mt-3 mx-auto max-w-7xl px-6 py-4 rounded-2xl backdrop-blur-xl bg-white/70 dark:bg-[#0f0f0f]/70 border border-white/20 dark:border-white/10"
-        >
-          <div className="flex flex-col gap-4">
+        <div className="md:hidden border-t border-gray-200 bg-white px-4 pt-3 pb-6 space-y-3">
+          <div className="flex flex-col space-y-1">
             {navItems.map((item) => {
               const active = pathname === item.href;
 
@@ -191,10 +122,10 @@ export default function Navbar() {
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
                   className={clsx(
-                    "text-sm font-medium",
+                    "px-4 py-3 rounded-md text-base font-semibold transition-colors",
                     active
-                      ? "text-[#0ea5e9]"
-                      : "text-gray-700 dark:text-gray-300"
+                      ? "bg-blue-50 text-blue-600"
+                      : "text-gray-700 hover:bg-gray-100"
                   )}
                 >
                   {item.name}
@@ -202,9 +133,23 @@ export default function Navbar() {
               );
             })}
           </div>
-        </motion.div>
+
+          <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-xs text-gray-500 font-medium px-2">
+              <Mail className="w-3.5 h-3.5 text-blue-600" />
+              <span>miznaansari@gmail.com</span>
+            </div>
+            <Link
+              href="/contact"
+              onClick={() => setMenuOpen(false)}
+              className="w-full h-12 rounded-md bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 text-sm mt-1"
+            >
+              <span>Get in Touch</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
       )}
     </header>
   );
 }
-

@@ -3,7 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, ChevronLeft, Loader2, PlusCircle, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronLeft,
+  Loader2,
+  Plus,
+  Sparkles,
+  FolderKanban,
+  Upload,
+} from "lucide-react";
 
 export default function AddProjectPage() {
   const router = useRouter();
@@ -19,9 +28,9 @@ export default function AddProjectPage() {
   const thumbnailFileRef = useRef(null);
 
   const [aiInput, setAiInput] = useState({
-    rule: "batch should be null, we use maplibre and nextjs",
-    link: "https://maplibre-pi.vercel.app/",
-    purpose: "purpose to make this website for add layer the cafes",
+    rule: "Use modern Next.js and Tailwind CSS standards",
+    link: "https://epassbook-nextjs.vercel.app/",
+    purpose: "Digital passbook management system with transaction tracking",
   });
 
   const [formData, setFormData] = useState({
@@ -159,7 +168,7 @@ export default function AddProjectPage() {
         try {
           return JSON.parse(fenced[1]);
         } catch {
-          // Continue to object extraction fallback.
+          // ignore
         }
       }
 
@@ -200,130 +209,141 @@ export default function AddProjectPage() {
   const handleAiGenerate = async () => {
     setAiError("");
     setAiMessage("");
-    setFormError("");
-    setFormMessage("");
 
     if (!aiInput.link.trim() || !aiInput.purpose.trim()) {
-      setAiError("Please provide both link and purpose for AI generation.");
-      return;
-    }
-
-    if (aiImage && !aiImage.type.startsWith("image/")) {
-      setAiError("Please upload a valid image file.");
+      setAiError("Website link and purpose are required for AI autofill.");
       return;
     }
 
     setAiLoading(true);
 
     try {
-      const body = new FormData();
-      body.append("rule", aiInput.rule);
-      body.append("link", aiInput.link);
-      body.append("purpose", aiInput.purpose);
+      let imageBase64 = null;
+      let imageMimeType = null;
+
       if (aiImage) {
-        const compressedAiImage = await compressImageTo720p(aiImage);
-        body.append("data", compressedAiImage);
+        const compressedImage = await compressImageTo720p(aiImage);
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Unable to read image."));
+          reader.readAsDataURL(compressedImage);
+        });
+
+        if (typeof dataUrl === "string") {
+          const commaIndex = dataUrl.indexOf(",");
+          if (commaIndex !== -1) {
+            imageBase64 = dataUrl.slice(commaIndex + 1);
+            imageMimeType = compressedImage.type || "image/jpeg";
+          }
+        }
       }
 
       const response = await fetch("/admin/api/ai", {
         method: "POST",
-        body,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          rule: aiInput.rule,
+          link: aiInput.link,
+          purpose: aiInput.purpose,
+          imageBase64,
+          imageMimeType,
+        }),
       });
 
-      const rawText = await response.text();
+      const raw = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        setAiError(rawText || "Unable to fetch AI data.");
+        setAiError(raw?.error || raw?.message || "Failed to generate project fields.");
+        setAiLoading(false);
         return;
       }
 
-      const parsed = extractJsonFromText(rawText);
-      const project = pickProjectShape(parsed);
+      const generatedText = raw?.result || raw?.text || raw?.response || raw?.content || "";
+      const parsedJson = extractJsonFromText(generatedText) || (typeof raw === "object" ? raw : null);
+      const shapedProject = pickProjectShape(parsedJson);
 
-      if (!project) {
-        setAiError("AI response was received, but no valid project JSON was found.");
+      if (!shapedProject) {
+        setAiError("AI responded with invalid format.");
+        setAiLoading(false);
         return;
       }
 
-      setFormData((prev) => ({
-        ...prev,
-        title: project.title ?? prev.title,
-        slug: project.slug ?? (project.title ? createSlug(project.title) : prev.slug),
-        shortDesc: project.shortDesc ?? prev.shortDesc,
-        description: project.description ?? prev.description,
-        category: project.category ?? prev.category,
-        thumbnail: project.thumbnail ?? prev.thumbnail,
-        techStack: normalizeToCsv(project.techStack) || prev.techStack,
-        tags: normalizeToCsv(project.tags) || prev.tags,
-        githubUrl: project.githubUrl ?? prev.githubUrl,
-        liveUrl: project.liveUrl ?? prev.liveUrl,
-        startedAt: toDateInputValue(project.startedAt) || prev.startedAt,
-        completedAt: toDateInputValue(project.completedAt) || prev.completedAt,
-        organization: project.organization ?? prev.organization,
-        role: project.role ?? prev.role,
-        teamSize: project.teamSize !== null && project.teamSize !== undefined ? String(project.teamSize) : prev.teamSize,
-        batch: project.batch !== null && project.batch !== undefined ? String(project.batch) : "",
-        isFeatured: typeof project.isFeatured === "boolean" ? project.isFeatured : prev.isFeatured,
-        isPublished: typeof project.isPublished === "boolean" ? project.isPublished : prev.isPublished,
-      }));
+      setFormData((prev) => {
+        const nextTitle = shapedProject.title || prev.title;
+        const nextSlug = shapedProject.slug ? createSlug(shapedProject.slug) : createSlug(nextTitle || prev.slug);
 
-      setAiMessage("AI fields generated. Review and then click Create Project.");
+        return {
+          ...prev,
+          title: nextTitle,
+          slug: nextSlug,
+          shortDesc: shapedProject.shortDesc || prev.shortDesc,
+          description: shapedProject.description || prev.description,
+          category: shapedProject.category || prev.category,
+          thumbnail: shapedProject.thumbnail || prev.thumbnail,
+          techStack: shapedProject.techStack ? normalizeToCsv(shapedProject.techStack) : prev.techStack,
+          tags: shapedProject.tags ? normalizeToCsv(shapedProject.tags) : prev.tags,
+          githubUrl: shapedProject.githubUrl || prev.githubUrl,
+          liveUrl: shapedProject.liveUrl || aiInput.link || prev.liveUrl,
+          startedAt: toDateInputValue(shapedProject.startedAt) || prev.startedAt,
+          completedAt: toDateInputValue(shapedProject.completedAt) || prev.completedAt,
+          organization: shapedProject.organization || prev.organization,
+          role: shapedProject.role || prev.role,
+          teamSize: shapedProject.teamSize !== undefined && shapedProject.teamSize !== null ? String(shapedProject.teamSize) : prev.teamSize,
+          batch: shapedProject.batch || prev.batch,
+          isFeatured: typeof shapedProject.isFeatured === "boolean" ? shapedProject.isFeatured : prev.isFeatured,
+          isPublished: typeof shapedProject.isPublished === "boolean" ? shapedProject.isPublished : prev.isPublished,
+        };
+      });
+
+      setAiMessage("Autofill completed successfully!");
     } catch {
-      setAiError("Unable to fetch AI data.");
+      setAiError("AI autofill failed. Check console or network.");
     } finally {
       setAiLoading(false);
     }
   };
 
-  const handleThumbnailUpload = async (event) => {
-    const file = event.target.files?.[0];
+  const handleThumbnailUpload = async (e) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
     setThumbnailError("");
-
-    if (!file.type.startsWith("image/")) {
-      setThumbnailError("Please select a valid image file.");
-      event.target.value = "";
-      return;
-    }
-
     setThumbnailUploading(true);
 
     try {
-      const compressedFile = await compressImageTo720p(file);
-
-      const body = new FormData();
-      body.append("file", compressedFile);
-      body.append("uploadType", "productImage");
+      const uploadFormData = new FormData();
+      uploadFormData.append("file", file);
 
       const response = await fetch("/admin/api/upload", {
         method: "POST",
-        body,
+        body: uploadFormData,
       });
 
       const data = await response.json();
-      if (!response.ok || !data?.success || !data?.imageUrl) {
-        setThumbnailError(data?.message || "Thumbnail upload failed.");
+      if (!response.ok) {
+        setThumbnailError(data?.error || "Thumbnail upload failed.");
+        setThumbnailUploading(false);
         return;
       }
 
-      updateField("thumbnail", data.imageUrl);
+      setFormData((prev) => ({ ...prev, thumbnail: data.url }));
     } catch {
-      setThumbnailError("Thumbnail upload failed.");
+      setThumbnailError("Error during upload.");
     } finally {
       setThumbnailUploading(false);
     }
   };
 
   const removeThumbnail = () => {
-    updateField("thumbnail", "");
-    setThumbnailError("");
-    if (thumbnailFileRef.current) {
-      thumbnailFileRef.current.value = "";
-    }
+    setFormData((prev) => ({ ...prev, thumbnail: "" }));
+    if (thumbnailFileRef.current) thumbnailFileRef.current.value = "";
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setFormError("");
     setFormMessage("");
     setSaving(true);
@@ -331,17 +351,9 @@ export default function AddProjectPage() {
     try {
       const payload = {
         ...formData,
-        techStack: formData.techStack
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-        tags: formData.tags
-          ? formData.tags
-              .split(",")
-              .map((item) => item.trim())
-              .filter(Boolean)
-          : [],
-        teamSize: formData.teamSize ? Number(formData.teamSize) : null,
+        techStack: formData.techStack.split(",").map((t) => t.trim()).filter(Boolean),
+        tags: formData.tags ? formData.tags.split(",").map((t) => t.trim()).filter(Boolean) : [],
+        teamSize: formData.teamSize ? parseInt(formData.teamSize, 10) : null,
       };
 
       const response = await fetch("/admin/api/projects", {
@@ -352,422 +364,341 @@ export default function AddProjectPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        setFormError(data?.error || "Unable to create project.");
+        setFormError(data?.error || "Unable to save project.");
         setSaving(false);
         return;
       }
 
-      setFormMessage("Project added successfully!");
+      setFormMessage("Project created and deployed to portfolio!");
       setTimeout(() => {
         router.push("/admin/projects");
-      }, 1500);
+      }, 1200);
     } catch {
-      setFormError("Unable to create project.");
+      setFormError("Network failure while creating project.");
       setSaving(false);
     }
   };
 
   return (
-    <div
-      className={clsx(
-        "relative min-h-screen pt-24 px-4 md:px-6 lg:px-8 pb-8 md:pb-10 transition-colors duration-500 overflow-x-hidden",
-        "bg-[radial-gradient(circle_at_8%_10%,#e0f2fe_0%,#f8fafc_45%,#eef2ff_100%)] text-gray-900",
-        "dark:bg-[radial-gradient(circle_at_12%_15%,#0f172a_0%,#0b0b0f_45%,#09090b_100%)] dark:text-white"
-      )}
-    >
-      <div className="pointer-events-none absolute -top-20 -left-24 h-72 w-72 rounded-full bg-cyan-300/30 dark:bg-cyan-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute top-28 -right-24 h-72 w-72 rounded-full bg-indigo-300/20 dark:bg-indigo-500/15 blur-3xl" />
+    <div className="min-h-screen bg-gray-50 pb-24">
+      {/* Top Banner */}
+      <section className="bg-white border-b border-gray-200 py-6 sm:py-8">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <button
+            onClick={() => router.back()}
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500 hover:text-gray-900 mb-4 transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Back to Projects List</span>
+          </button>
 
-      <div className="relative z-10 max-w-4xl mx-auto">
-        <button
-          onClick={() => router.back()}
-          className="mb-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back
-        </button>
-
-        <div className="rounded-3xl border p-6 md:p-8 backdrop-blur-xl bg-white/80 border-gray-200 dark:bg-slate-900/45 dark:border-white/10">
-          <div className="mb-6">
-            <h1 className="text-3xl md:text-4xl font-bold">Add New Project</h1>
-            <p className="mt-2 text-gray-600 dark:text-gray-300">Fill in all the details to add a new project</p>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-md bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+              <FolderKanban className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                Add New Project
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-500">
+                Register a new repository or live web application to your portfolio showcase.
+              </p>
+            </div>
           </div>
+        </div>
+      </section>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="rounded-2xl border border-sky-200/80 bg-sky-50/70 p-4 md:p-5 dark:border-sky-400/20 dark:bg-sky-500/10">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base md:text-lg font-semibold inline-flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-300" />
-                    AI Project Autofill
-                  </h2>
-                  <p className="mt-1 text-xs md:text-sm text-gray-600 dark:text-gray-300">
-                    Provide rule, link, and purpose to generate project fields automatically.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleAiGenerate}
-                  disabled={aiLoading}
-                  className={clsx(
-                    "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition",
-                    aiLoading
-                      ? "bg-sky-100 text-sky-400 cursor-not-allowed dark:bg-sky-400/20 dark:text-sky-200/60"
-                      : "bg-sky-500 text-white hover:bg-sky-600"
-                  )}
-                >
-                  {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                  {aiLoading ? "Generating..." : "Generate with AI"}
-                </button>
+      {/* Main Content */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 pt-8">
+        <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-10 space-y-8">
+          {/* AI Autofill Assistant */}
+          <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-bold text-blue-900 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-blue-600" />
+                  <span>AI Autofill Generator</span>
+                </h2>
+                <p className="text-xs text-blue-700 mt-0.5">
+                  Input project link and purpose to auto-generate all fields instantly.
+                </p>
               </div>
 
-              <div className="mt-4 grid gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">AI Rule</label>
-                  <textarea
-                    value={aiInput.rule}
-                    onChange={(e) => updateAiField("rule", e.target.value)}
-                    rows={2}
-                    placeholder="batch should be null, we use maplibre and nextjs ..."
-                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                  />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Website Link *</label>
-                    <input
-                      value={aiInput.link}
-                      onChange={(e) => updateAiField("link", e.target.value)}
-                      placeholder="https://maplibre-pi.vercel.app/"
-                      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Purpose *</label>
-                    <input
-                      value={aiInput.purpose}
-                      onChange={(e) => updateAiField("purpose", e.target.value)}
-                      placeholder="purpose to make this website for add layer the cafes"
-                      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Upload Image (optional)</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setAiImage(e.target.files?.[0] || null)}
-                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none file:mr-3 file:rounded-lg file:border-0 file:bg-sky-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-sky-600 dark:border-white/10 dark:bg-slate-950/40"
-                  />
-                  {aiImage && (
-                    <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
-                      Selected: {aiImage.name}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {(aiError || aiMessage) && (
-                <div
-                  className={clsx(
-                    "mt-4 rounded-xl border px-4 py-3 text-sm inline-flex items-center gap-2",
-                    aiError
-                      ? "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-500/10 dark:border-rose-400/20 dark:text-rose-300"
-                      : "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-400/20 dark:text-emerald-300"
-                  )}
-                >
-                  {aiError ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                  {aiError || aiMessage}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={handleAiGenerate}
+                disabled={aiLoading}
+                className={clsx(
+                  "h-10 px-5 rounded-md bg-blue-600 text-white font-bold text-xs uppercase flex items-center gap-2 hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all cursor-pointer",
+                  aiLoading && "opacity-70 pointer-events-none"
+                )}
+              >
+                {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                <span>{aiLoading ? "Generating..." : "Generate with AI"}</span>
+              </button>
             </div>
 
-            {/* Title & Slug */}
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-2 gap-4 pt-2">
               <div>
-                <label className="block text-sm font-medium mb-2">Project Title *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-blue-900 mb-1">
+                  Website URL *
+                </label>
+                <input
+                  value={aiInput.link}
+                  onChange={(e) => updateAiField("link", e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-white border border-blue-200 rounded-md px-3.5 py-2 text-sm text-gray-900 outline-none focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-blue-900 mb-1">
+                  Project Purpose *
+                </label>
+                <input
+                  value={aiInput.purpose}
+                  onChange={(e) => updateAiField("purpose", e.target.value)}
+                  placeholder="e.g. E-Commerce platform with payment gateways"
+                  className="w-full bg-white border border-blue-200 rounded-md px-3.5 py-2 text-sm text-gray-900 outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            {aiError && (
+              <p className="text-xs text-rose-600 font-semibold flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5" /> {aiError}
+              </p>
+            )}
+            {aiMessage && (
+              <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> {aiMessage}
+              </p>
+            )}
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Title & Slug */}
+            <div className="grid md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Project Title *
+                </label>
                 <input
                   value={formData.title}
                   onChange={(e) => updateField("title", e.target.value)}
-                  placeholder="e.g., E-Commerce Platform"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  placeholder="e.g. E-Passbook"
                   required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">Slug *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  URL Slug *
+                </label>
                 <input
                   value={formData.slug}
                   onChange={(e) => updateField("slug", createSlug(e.target.value))}
-                  placeholder="e-commerce-platform"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  placeholder="epassbook"
                   required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
             </div>
 
             {/* Category & Thumbnail */}
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium mb-2">Category *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Category *
+                </label>
                 <input
                   value={formData.category}
                   onChange={(e) => updateField("category", e.target.value)}
-                  placeholder="e.g., E-Commerce"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  placeholder="e.g. Full-Stack / Financial Tech"
                   required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">Thumbnail URL *</label>
-                <input
-                  value={formData.thumbnail}
-                  onChange={(e) => updateField("thumbnail", e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                  required
-                />
-
-                <div className="mt-3 rounded-xl border border-dashed border-gray-300 p-3 dark:border-white/20">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className={clsx(
-                      "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition cursor-pointer",
-                      thumbnailUploading
-                        ? "bg-gray-200 text-gray-500 cursor-not-allowed dark:bg-white/10 dark:text-gray-400"
-                        : "bg-sky-500 text-white hover:bg-sky-600"
-                    )}>
-                      {thumbnailUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                      {thumbnailUploading ? "Uploading..." : "Upload Thumbnail"}
-                      <input
-                        ref={thumbnailFileRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleThumbnailUpload}
-                        disabled={thumbnailUploading}
-                        className="hidden"
-                      />
-                    </label>
-
-                    {formData.thumbnail && (
-                      <button
-                        type="button"
-                        onClick={removeThumbnail}
-                        className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-
-                  {thumbnailError && (
-                    <p className="mt-2 text-xs text-rose-600 dark:text-rose-300">{thumbnailError}</p>
-                  )}
-
-                  {formData.thumbnail && (
-                    <div className="mt-3">
-                      <img
-                        src={formData.thumbnail}
-                        alt="Thumbnail preview"
-                        className="h-32 w-full max-w-xs rounded-lg border border-gray-200 object-cover dark:border-white/10"
-                      />
-                    </div>
-                  )}
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Thumbnail Image URL *
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={formData.thumbnail}
+                    onChange={(e) => updateField("thumbnail", e.target.value)}
+                    placeholder="https://..."
+                    required
+                    className="flex-1 bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
+                  />
+                  <label className="h-10 px-3.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md text-xs font-bold uppercase flex items-center gap-1 cursor-pointer shrink-0">
+                    {thumbnailUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    <span>Upload</span>
+                    <input
+                      ref={thumbnailFileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleThumbnailUpload}
+                      disabled={thumbnailUploading}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
+                {thumbnailError && (
+                  <p className="text-xs text-rose-600 mt-1">{thumbnailError}</p>
+                )}
               </div>
             </div>
 
-            {/* Short Description */}
-            <div>
-              <label className="block text-sm font-medium mb-2">Short Description</label>
-              <textarea
-                value={formData.shortDesc}
-                onChange={(e) => updateField("shortDesc", e.target.value)}
-                placeholder="Brief overview..."
-                rows={2}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-              />
-            </div>
-
-            {/* Full Description */}
-            <div>
-              <label className="block text-sm font-medium mb-2">Full Description *</label>
-              <textarea
-                value={formData.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                placeholder="Detailed project description..."
-                rows={4}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                required
-              />
-            </div>
-
-            {/* Tech Stack & Tags */}
-            <div className="grid md:grid-cols-2 gap-4">
+            {/* Live URL & GitHub URL */}
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium mb-2">Tech Stack (comma separated) *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Live Site Application URL
+                </label>
                 <input
-                  value={formData.techStack}
-                  onChange={(e) => updateField("techStack", e.target.value)}
-                  placeholder="Next.js, Prisma, PostgreSQL"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                  required
+                  value={formData.liveUrl}
+                  onChange={(e) => updateField("liveUrl", e.target.value)}
+                  placeholder="https://epassbook-nextjs.vercel.app/"
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
-                <input
-                  value={formData.tags}
-                  onChange={(e) => updateField("tags", e.target.value)}
-                  placeholder="web, fullstack, production"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-            </div>
 
-            {/* GitHub & Live URLs */}
-            <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2">GitHub URL</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  GitHub Repository URL
+                </label>
                 <input
                   value={formData.githubUrl}
                   onChange={(e) => updateField("githubUrl", e.target.value)}
                   placeholder="https://github.com/..."
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Live URL</label>
-                <input
-                  value={formData.liveUrl}
-                  onChange={(e) => updateField("liveUrl", e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
             </div>
 
-            {/* Started At & Completed At */}
-            <div className="grid md:grid-cols-2 gap-4">
+            {/* Tech Stack & Tags */}
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium mb-2">Started At</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Tech Stack (Comma Separated) *
+                </label>
                 <input
-                  type="date"
-                  value={formData.startedAt}
-                  onChange={(e) => updateField("startedAt", e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  value={formData.techStack}
+                  onChange={(e) => updateField("techStack", e.target.value)}
+                  placeholder="Next.js, React, Prisma, MySQL, Tailwind CSS"
+                  required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">Completed At</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Tags (Comma Separated)
+                </label>
                 <input
-                  type="date"
-                  value={formData.completedAt}
-                  onChange={(e) => updateField("completedAt", e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  value={formData.tags}
+                  onChange={(e) => updateField("tags", e.target.value)}
+                  placeholder="web, production, enterprise"
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
             </div>
 
-            {/* Organization, Role, Team Size, Batch */}
-            <div className="grid md:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Organization</label>
-                <input
-                  value={formData.organization}
-                  onChange={(e) => updateField("organization", e.target.value)}
-                  placeholder="Company name"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Role</label>
-                <input
-                  value={formData.role}
-                  onChange={(e) => updateField("role", e.target.value)}
-                  placeholder="e.g., Lead Developer"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Team Size</label>
-                <input
-                  value={formData.teamSize}
-                  onChange={(e) => updateField("teamSize", e.target.value)}
-                  placeholder="5"
-                  type="number"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Batch</label>
-                <input
-                  value={formData.batch}
-                  onChange={(e) => updateField("batch", e.target.value)}
-                  placeholder="e.g., 2024-2025"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
+            {/* Short & Full Description */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                Short Description
+              </label>
+              <textarea
+                value={formData.shortDesc}
+                onChange={(e) => updateField("shortDesc", e.target.value)}
+                placeholder="Digital passbook management system built with Next.js and Prisma..."
+                rows={2}
+                className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all resize-none"
+              />
             </div>
 
-            {/* Checkboxes */}
-            <div className="flex flex-wrap gap-6 pt-2">
-              <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                Full Technical Description *
+              </label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => updateField("description", e.target.value)}
+                placeholder="Detailed technical specifications, architecture decisions, and database pipelines..."
+                rows={4}
+                required
+                className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all resize-none"
+              />
+            </div>
+
+            {/* Status Checkboxes */}
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formData.isFeatured}
                   onChange={(e) => updateField("isFeatured", e.target.checked)}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded text-blue-600 cursor-pointer"
                 />
-                Featured project
+                Mark as Featured Project
               </label>
-              <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formData.isPublished}
                   onChange={(e) => updateField("isPublished", e.target.checked)}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded text-blue-600 cursor-pointer"
                 />
-                Published
+                Published to Live Showcase
               </label>
             </div>
 
-            {/* Messages */}
-            {(formError || formMessage) && (
-              <div
-                className={clsx(
-                  "rounded-xl border px-4 py-3 text-sm inline-flex items-center gap-2",
-                  formError
-                    ? "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-500/10 dark:border-rose-400/20 dark:text-rose-300"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-400/20 dark:text-emerald-300"
-                )}
-              >
-                {formError ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                {formError || formMessage}
+            {/* Feedback Notices */}
+            {formError && (
+              <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
               </div>
             )}
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={saving}
-              className={clsx(
-                "mt-6 w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold transition",
-                saving
-                  ? "bg-gray-200 text-gray-500 cursor-not-allowed dark:bg-white/10 dark:text-gray-400"
-                  : "bg-sky-500 text-white hover:bg-sky-600"
-              )}
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlusCircle className="w-4 h-4" />}
-              {saving ? "Creating..." : "Create Project"}
-            </button>
+            {formMessage && (
+              <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{formMessage}</span>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="h-12 px-6 rounded-md border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-100 transition-colors"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className={clsx(
+                  "h-12 px-8 rounded-md bg-blue-600 text-white font-bold text-sm inline-flex items-center gap-2 hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all cursor-pointer",
+                  saving && "opacity-60 pointer-events-none"
+                )}
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 stroke-[2.5]" />}
+                <span>{saving ? "Deploying Project..." : "Deploy Project"}</span>
+              </button>
+            </div>
           </form>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,6 +1,84 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifyToken } from "@/lib/jwt";
 
+async function getLoggedAdmin(request) {
+  const token = request.cookies.get("adminToken")?.value;
+  if (!token) return null;
+
+  const payload = verifyToken(token);
+  if (!payload?.id) return null;
+
+  try {
+    const session = await prisma.admin_session.findFirst({
+      where: {
+        admin_id: payload.id,
+        token,
+        is_expired: false,
+        token_expiry: { gt: new Date() },
+      },
+      include: {
+        admin: true,
+      },
+    });
+
+    if (!session?.admin?.is_active) return null;
+    return session.admin;
+  } catch {
+    return null;
+  }
+}
+
+// GET all contact messages for admin
+export async function GET(request) {
+  try {
+    const adminUser = await getLoggedAdmin(request);
+    if (!adminUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const messages = await prisma.contactMessage.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json({
+      messages,
+      role: adminUser.role,
+      canDelete: adminUser.role === "admin",
+    });
+  } catch (error) {
+    console.error("GET CONTACT ERROR:", error);
+    return NextResponse.json({ error: "Failed to fetch contact messages" }, { status: 500 });
+  }
+}
+
+// DELETE a contact message by id
+export async function DELETE(request) {
+  try {
+    const adminUser = await getLoggedAdmin(request);
+    if (!adminUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ error: "Message ID is required" }, { status: 400 });
+    }
+
+    await prisma.contactMessage.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ success: true, message: "Message deleted" });
+  } catch (error) {
+    console.error("DELETE CONTACT ERROR:", error);
+    return NextResponse.json({ error: "Failed to delete message" }, { status: 500 });
+  }
+}
+
+// POST: Public endpoint to create new contact message
 export async function POST(req) {
   try {
     const body = await req.json();
@@ -65,7 +143,7 @@ export async function POST(req) {
 
     const fullPhone = `${normalizedCountryCode} ${digitsOnlyPhone}`;
 
-    // ✅ Save to DB
+    // Save to DB
     await prisma.contactMessage.create({
       data: {
         name: trimmedName,
@@ -76,7 +154,7 @@ export async function POST(req) {
       },
     });
 
-    // ✅ Discord Webhook (optional)
+    // Discord Webhook (optional)
     if (process.env.DISCORD_WEBHOOK_URL) {
       try {
         await fetch(process.env.DISCORD_WEBHOOK_URL, {
@@ -88,7 +166,7 @@ export async function POST(req) {
             embeds: [
               {
                 title: "New Contact Message",
-                color: 0xff4d6d,
+                color: 0x3b82f6,
                 fields: [
                   { name: "Name", value: trimmedName, inline: true },
                   { name: "Email", value: trimmedEmail, inline: true },

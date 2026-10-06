@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, ChevronLeft, Loader2, PlusCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, Loader2, Plus, Briefcase } from "lucide-react";
 
 export default function AddExperiencePage() {
   const router = useRouter();
@@ -14,7 +14,7 @@ export default function AddExperiencePage() {
   const [formData, setFormData] = useState({
     company: "",
     role: "",
-    employmentType: "",
+    employmentType: "Full-Time",
     startDate: "",
     endDate: "",
     isCurrent: false,
@@ -68,201 +68,147 @@ export default function AddExperiencePage() {
 
       const data = await response.json();
       if (!response.ok) {
-        setFormError(data?.error || "Unable to create experience.");
+        setFormError(data?.error || "Unable to save experience record.");
         setSaving(false);
         return;
       }
 
-      setFormMessage("Experience added successfully!");
+      setFormMessage("Experience successfully logged to portfolio!");
       setTimeout(() => {
         router.push("/admin/experience");
-      }, 1500);
+      }, 1200);
     } catch {
-      setFormError("Unable to create experience.");
+      setFormError("Network error while creating experience.");
       setSaving(false);
     }
   };
 
   return (
-    <div
-      className={clsx(
-        "relative min-h-screen pt-24 px-4 md:px-6 lg:px-8 pb-8 md:pb-10 transition-colors duration-500 overflow-x-hidden",
-        "bg-[radial-gradient(circle_at_8%_10%,#e0f2fe_0%,#f8fafc_45%,#eef2ff_100%)] text-gray-900",
-        "dark:bg-[radial-gradient(circle_at_12%_15%,#0f172a_0%,#0b0b0f_45%,#09090b_100%)] dark:text-white"
-      )}
-    >
-      <div className="pointer-events-none absolute -top-20 -left-24 h-72 w-72 rounded-full bg-cyan-300/30 dark:bg-cyan-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute top-28 -right-24 h-72 w-72 rounded-full bg-indigo-300/20 dark:bg-indigo-500/15 blur-3xl" />
+    <div className="min-h-screen bg-gray-50 pb-24">
+      {/* Top Banner */}
+      <section className="bg-white border-b border-gray-200 py-6 sm:py-8">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <button
+            onClick={() => router.back()}
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500 hover:text-gray-900 mb-4 transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Back to Experience List</span>
+          </button>
 
-      <div className="relative z-10 max-w-4xl mx-auto">
-        <button
-          onClick={() => router.back()}
-          className="mb-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back
-        </button>
-
-        <div className="rounded-3xl border p-6 md:p-8 backdrop-blur-xl bg-white/80 border-gray-200 dark:bg-slate-900/45 dark:border-white/10">
-          <div className="mb-6">
-            <h1 className="text-3xl md:text-4xl font-bold">Add New Experience</h1>
-            <p className="mt-2 text-gray-600 dark:text-gray-300">Fill in all the details of your work experience</p>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-md bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+              <Briefcase className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                Add Work Experience
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-500">
+                Log a new position, internship, or technical role for your timeline.
+              </p>
+            </div>
           </div>
+        </div>
+      </section>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Main Form */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 pt-8">
+        <div className="bg-white border border-gray-200 rounded-lg p-6 sm:p-10">
+          <form onSubmit={handleSubmit} className="space-y-6">
             {/* Company & Role */}
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium mb-2">Company *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Company / Organization *
+                </label>
                 <input
                   value={formData.company}
                   onChange={(e) => updateField("company", e.target.value)}
-                  placeholder="e.g., Tech Company Ltd"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  placeholder="e.g. A2D Eats Pvt. Ltd."
                   required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">Role *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Job Role / Title *
+                </label>
                 <input
                   value={formData.role}
                   onChange={(e) => updateField("role", e.target.value)}
-                  placeholder="e.g., Senior Developer"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  placeholder="e.g. Full Stack Developer"
                   required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
             </div>
 
             {/* Employment Type & Location */}
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium mb-2">Employment Type</label>
-                <input
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Employment Type
+                </label>
+                <select
                   value={formData.employmentType}
                   onChange={(e) => updateField("employmentType", e.target.value)}
-                  placeholder="e.g., Full-time"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all cursor-pointer font-medium"
+                >
+                  <option value="Full-Time">Full-Time</option>
+                  <option value="Internship">Internship</option>
+                  <option value="Part-Time">Part-Time</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Freelance">Freelance</option>
+                </select>
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">Location</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Location
+                </label>
                 <input
                   value={formData.location}
                   onChange={(e) => updateField("location", e.target.value)}
-                  placeholder="e.g., San Francisco, CA"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
+                  placeholder="e.g. Mau, UP / Remote"
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
                 />
               </div>
             </div>
 
-            {/* Start & End Date */}
-            <div className="grid md:grid-cols-2 gap-4">
+            {/* Dates & Currently Working */}
+            <div className="grid md:grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium mb-2">Start Date *</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Start Date *
+                </label>
                 <input
                   type="date"
                   value={formData.startDate}
                   onChange={(e) => updateField("startDate", e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
                   required
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all font-medium"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium mb-2">End Date</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  End Date
+                </label>
                 <input
                   type="date"
                   value={formData.endDate}
                   onChange={(e) => updateField("endDate", e.target.value)}
                   disabled={formData.isCurrent}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400 disabled:opacity-50"
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all font-medium disabled:opacity-40"
                 />
               </div>
             </div>
 
-            {/* Logo & Company URL */}
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Company Logo URL</label>
-                <input
-                  value={formData.logo}
-                  onChange={(e) => updateField("logo", e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Company Website</label>
-                <input
-                  value={formData.companyUrl}
-                  onChange={(e) => updateField("companyUrl", e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-            </div>
-
-            {/* Description */}
-            <div>
-              <label className="block text-sm font-medium mb-2">Description</label>
-              <textarea
-                value={formData.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                placeholder="Describe your role and responsibilities..."
-                rows={3}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-              />
-            </div>
-
-            {/* Tech Stack & Tags */}
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Tech Stack (comma separated) *</label>
-                <input
-                  value={formData.techStack}
-                  onChange={(e) => updateField("techStack", e.target.value)}
-                  placeholder="React, Node.js, MongoDB"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
-                <input
-                  value={formData.tags}
-                  onChange={(e) => updateField("tags", e.target.value)}
-                  placeholder="backend, api, database"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-                />
-              </div>
-            </div>
-
-            {/* LinkedIn URL */}
-            <div>
-              <label className="block text-sm font-medium mb-2">LinkedIn Profile URL</label>
-              <input
-                value={formData.linkedinUrl}
-                onChange={(e) => updateField("linkedinUrl", e.target.value)}
-                placeholder="https://linkedin.com/in/..."
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-              />
-            </div>
-
-            {/* Achievements */}
-            <div>
-              <label className="block text-sm font-medium mb-2">Achievements (one per line)</label>
-              <textarea
-                value={formData.achievements}
-                onChange={(e) => updateField("achievements", e.target.value)}
-                placeholder="Implemented new feature&#10;Led performance improvements&#10;Mentored junior developers"
-                rows={3}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-white/10 dark:bg-slate-950/40 dark:focus:border-sky-400"
-              />
-            </div>
-
-            {/* Checkboxes */}
-            <div className="flex flex-wrap gap-6 pt-2">
-              <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+            {/* Checkbox: Current Position */}
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formData.isCurrent}
@@ -270,53 +216,131 @@ export default function AddExperiencePage() {
                     updateField("isCurrent", e.target.checked);
                     if (e.target.checked) updateField("endDate", "");
                   }}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded text-blue-600 cursor-pointer"
                 />
-                Currently working here
+                Currently Working in this Position
               </label>
-              <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formData.isPublished}
                   onChange={(e) => updateField("isPublished", e.target.checked)}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded text-blue-600 cursor-pointer"
                 />
-                Published
+                Published to Live Portfolio
               </label>
             </div>
 
-            {/* Messages */}
-            {(formError || formMessage) && (
-              <div
-                className={clsx(
-                  "rounded-xl border px-4 py-3 text-sm inline-flex items-center gap-2",
-                  formError
-                    ? "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-500/10 dark:border-rose-400/20 dark:text-rose-300"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-400/20 dark:text-emerald-300"
-                )}
-              >
-                {formError ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                {formError || formMessage}
+            {/* Tech Stack */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                Tech Stack (Comma Separated) *
+              </label>
+              <input
+                value={formData.techStack}
+                onChange={(e) => updateField("techStack", e.target.value)}
+                placeholder="e.g. Next.js, React, Prisma, MySQL, BullMQ, Redis"
+                required
+                className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
+              />
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                Description &amp; Key Responsibilities
+              </label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => updateField("description", e.target.value)}
+                rows={3}
+                placeholder="Summary of engineering focus, systems built, or team contributions..."
+                className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all resize-none"
+              />
+            </div>
+
+            {/* Achievements */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                Key Achievements (One per line)
+              </label>
+              <textarea
+                value={formData.achievements}
+                onChange={(e) => updateField("achievements", e.target.value)}
+                rows={3}
+                placeholder="Build and maintain full-stack web applications using Next.js, React, Prisma and MySQL.&#10;Develop responsive user interfaces and integrate frontend applications with backend APIs.&#10;Use BullMQ for background jobs and asynchronous processing of high-volume tasks."
+                className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all resize-none"
+              />
+            </div>
+
+            {/* URLs (Optional) */}
+            <div className="grid md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Company Website URL
+                </label>
+                <input
+                  value={formData.companyUrl}
+                  onChange={(e) => updateField("companyUrl", e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Company Logo Image URL
+                </label>
+                <input
+                  value={formData.logo}
+                  onChange={(e) => updateField("logo", e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-md px-4 py-2.5 text-sm text-gray-900 outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Notification Messages */}
+            {formError && (
+              <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
               </div>
             )}
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={saving}
-              className={clsx(
-                "mt-6 w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold transition",
-                saving
-                  ? "bg-gray-200 text-gray-500 cursor-not-allowed dark:bg-white/10 dark:text-gray-400"
-                  : "bg-sky-500 text-white hover:bg-sky-600"
-              )}
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlusCircle className="w-4 h-4" />}
-              {saving ? "Creating..." : "Add Experience"}
-            </button>
+            {formMessage && (
+              <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{formMessage}</span>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="h-12 px-6 rounded-md border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-100 transition-colors"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className={clsx(
+                  "h-12 px-8 rounded-md bg-blue-600 text-white font-bold text-sm inline-flex items-center gap-2 hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all cursor-pointer",
+                  saving && "opacity-60 pointer-events-none"
+                )}
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 stroke-[2.5]" />}
+                <span>{saving ? "Saving Experience..." : "Save Experience"}</span>
+              </button>
+            </div>
           </form>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

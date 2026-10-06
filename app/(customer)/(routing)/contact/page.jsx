@@ -2,7 +2,16 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import { Mail, Phone, MapPin } from "lucide-react";
+import {
+  Mail,
+  MapPin,
+  Linkedin,
+  Globe,
+  ArrowUpRight,
+  CheckCircle2,
+  AlertCircle,
+  MessageSquare,
+} from "lucide-react";
 
 export default function ContactPage() {
   const [form, setForm] = useState({
@@ -28,7 +37,7 @@ export default function ContactPage() {
     }
 
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-      nextErrors.email = "Enter a valid email address";
+      nextErrors.email = "Please enter a valid email address";
     }
 
     if (!/^\+\d{1,4}$/.test(form.countryCode)) {
@@ -80,7 +89,10 @@ export default function ContactPage() {
       const data = await res.json();
 
       if (res.ok) {
-        setStatus({ type: "success", message: "Message sent successfully" });
+        setStatus({
+          type: "success",
+          message: "Thank you! Your message has been sent successfully. I will get back to you shortly.",
+        });
         setForm({
           name: "",
           email: "",
@@ -90,172 +102,270 @@ export default function ContactPage() {
           phone: "",
         });
       } else {
-        setStatus({ type: "error", message: data.error || "Something went wrong" });
+        setStatus({
+          type: "error",
+          message: data.error || "Unable to send message. Please try again.",
+        });
       }
-    } catch (err) {
-      setStatus({ type: "error", message: "Server error" });
+    } catch {
+      setStatus({
+        type: "error",
+        message: "Network or server error. Please try reaching directly via email.",
+      });
     }
 
     setLoading(false);
   };
 
   return (
-    <div
-      className={clsx(
-        "relative min-h-screen pt-[calc(var(--site-nav-h,72px)+12px)] md:pt-[calc(var(--site-nav-h,72px)+16px)] px-4 md:px-6 lg:px-8 pb-8 md:pb-10 transition-colors duration-500 overflow-x-hidden",
-        "bg-[radial-gradient(circle_at_8%_10%,#e0f2fe_0%,#f8fafc_45%,#eef2ff_100%)] text-gray-900",
-        "dark:bg-[radial-gradient(circle_at_12%_15%,#0f172a_0%,#0b0b0f_45%,#09090b_100%)] dark:text-white"
-      )}
-    >
-      <div className="pointer-events-none absolute -top-20 -left-24 h-72 w-72 rounded-full bg-cyan-300/30 dark:bg-cyan-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute top-28 -right-24 h-72 w-72 rounded-full bg-indigo-300/20 dark:bg-indigo-500/15 blur-3xl" />
-
-      <div className="relative z-10 max-w-6xl mx-auto">
-        <div className="mb-6 md:mb-7">
-          <h1 className="text-3xl md:text-5xl font-bold tracking-tight">Contact Me</h1>
-          <p className="mt-2 text-gray-500 dark:text-gray-400 text-base md:text-lg">
-            Let&apos;s connect! Feel free to reach out for any inquiries or opportunities.
+    <div className="min-h-screen bg-white text-gray-900 pb-24">
+      {/* =========================================================================
+          HERO BANNER: FLAT DESIGN
+      ========================================================================= */}
+      <section className="w-full bg-gray-50 border-b border-gray-200 py-14 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
+            <MessageSquare className="w-3.5 h-3.5" /> Direct Contact
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+            Let&apos;s Connect
+          </h1>
+          <p className="mt-3 text-base sm:text-lg text-gray-600 max-w-2xl leading-relaxed">
+            Have a project in mind, an engineering opening, or want to discuss full-stack development? Reach out directly or send a message below.
           </p>
         </div>
+      </section>
 
-        <div className="grid lg:grid-cols-2 gap-0 rounded-3xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-900/35 backdrop-blur-xl shadow-[0_22px_60px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_70px_rgba(2,6,23,0.55)] overflow-hidden">
-          {/* LEFT */}
-          <div className="p-5 md:p-6 border-b lg:border-b-0 lg:border-r border-gray-200/80 dark:border-white/10">
-            {/* <img
-              src="/images/dev.png"
-              alt="Contact illustration"
-              className="w-full h-auto rounded-2xl border border-gray-200/80 dark:border-white/10"
-            /> */}
+      {/* =========================================================================
+          MAIN CONTACT CONTENT: FLAT SPLIT LAYOUT
+      ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          {/* LEFT: DIRECT CONTACT DETAILS */}
+          <div className="lg:col-span-5 space-y-6">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Contact Information
+            </h2>
 
-            <div className="mt-4 rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white/65 dark:bg-slate-900/45 p-4 space-y-3">
-              <h3 className="text-2xl font-semibold">Contact Information</h3>
+            <div className="space-y-4">
+              {/* Email Card */}
+              <a
+                href="mailto:miznaansari@gmail.com"
+                className="block bg-gray-50 border border-gray-200 rounded-lg p-5 hover:bg-blue-50/50 hover:border-blue-400 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-md bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
+                      Email Address
+                    </span>
+                    <span className="text-base sm:text-lg font-bold text-gray-900 break-all">
+                      miznaansari@gmail.com
+                    </span>
+                  </div>
+                </div>
+              </a>
 
-              <div className="flex items-center gap-3 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/55 px-3 py-2.5">
-                <Mail className="w-4 h-4 text-rose-400" />
-                <p className="text-gray-700 dark:text-gray-200">miznaansari@gmail.com</p>
+              {/* Location Card */}
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
+                      Location
+                    </span>
+                    <span className="text-base sm:text-lg font-bold text-gray-900">
+                      Mau, Uttar Pradesh
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {/* <div className="flex items-center gap-3 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/55 px-3 py-2.5">
-                <Phone className="w-4 h-4 text-cyan-500" />
-                <p className="text-gray-700 dark:text-gray-200">+91 9523216114</p>
-              </div> */}
+              {/* Online Profiles */}
+              <div className="grid grid-cols-2 gap-4">
+                <a
+                  href="https://www.linkedin.com/in/miznaansari"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center gap-2.5 text-gray-900 font-semibold hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                >
+                  <Linkedin className="w-4 h-4 text-blue-600" />
+                  <span className="text-sm">LinkedIn</span>
+                </a>
 
-              <div className="flex items-center gap-3 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/55 px-3 py-2.5">
-                <MapPin className="w-4 h-4 text-amber-500" />
-                <p className="text-gray-700 dark:text-gray-200">Basti, Uttar Pradesh</p>
+                <a
+                  href="https://mizna2026.vercel.app"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center gap-2.5 text-gray-900 font-semibold hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
+                >
+                  <Globe className="w-4 h-4 text-emerald-600" />
+                  <span className="text-sm">Live Portfolio</span>
+                </a>
               </div>
             </div>
           </div>
 
-          {/* RIGHT */}
-          <form onSubmit={handleSubmit} className="p-5 md:p-6 space-y-3 md:space-y-4">
-            <h2 className="text-2xl md:text-4xl font-semibold">Send a Message</h2>
+          {/* RIGHT: FLAT CONTACT FORM */}
+          <div className="lg:col-span-7 bg-gray-50 border border-gray-200 rounded-lg p-6 sm:p-10">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+              Send a Message
+            </h2>
 
-            <div>
-              <input
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="Your Name"
-                className="w-full px-4 py-3 border rounded-xl bg-white/70 dark:bg-slate-900/45 border-gray-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-sky-400"
-                required
-              />
-              {errors.name && <p className="text-xs text-rose-500 mt-1">{errors.name}</p>}
-            </div>
-
-            <div>
-              <input
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="Your Email"
-                type="email"
-                className="w-full px-4 py-3 border rounded-xl bg-white/70 dark:bg-slate-900/45 border-gray-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-sky-400"
-                required
-              />
-              {errors.email && <p className="text-xs text-rose-500 mt-1">{errors.email}</p>}
-            </div>
-
-            <div className="grid grid-cols-[110px_1fr] gap-2">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Name */}
               <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Your Name *
+                </label>
                 <input
-                  name="countryCode"
-                  value={form.countryCode}
+                  name="name"
+                  value={form.name}
                   onChange={handleChange}
-                  list="country-code-options"
-                  placeholder="+91"
-                  maxLength={5}
-                  inputMode="text"
-                  className="w-full px-3 py-3 border rounded-xl bg-white/70 dark:bg-slate-900/45 border-gray-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-sky-400"
+                  placeholder="e.g. John Doe"
+                  className="w-full bg-white border border-gray-200 focus:border-2 focus:border-blue-600 rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all"
                 />
-                <datalist id="country-code-options">
-                  {countryCodes.map((code) => (
-                    <option key={code} value={code} />
-                  ))}
-                </datalist>
-                {errors.countryCode && <p className="text-xs text-rose-500 mt-1">{errors.countryCode}</p>}
+                {errors.name && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errors.name}
+                  </p>
+                )}
               </div>
 
+              {/* Email */}
               <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Email Address *
+                </label>
                 <input
-                  name="phone"
-                  value={form.phone}
+                  name="email"
+                  type="email"
+                  value={form.email}
                   onChange={handleChange}
-                  placeholder="10-digit mobile number"
-                  inputMode="numeric"
-                  className="w-full px-4 py-3 border rounded-xl bg-white/70 dark:bg-slate-900/45 border-gray-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-sky-400"
-                  required
+                  placeholder="e.g. name@company.com"
+                  className="w-full bg-white border border-gray-200 focus:border-2 focus:border-blue-600 rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all"
                 />
-                {errors.phone && <p className="text-xs text-rose-500 mt-1">{errors.phone}</p>}
+                {errors.email && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errors.email}
+                  </p>
+                )}
               </div>
-            </div>
 
-            <div>
-              <input
-                name="subject"
-                value={form.subject}
-                onChange={handleChange}
-                placeholder="Subject"
-                className="w-full px-4 py-3 border rounded-xl bg-white/70 dark:bg-slate-900/45 border-gray-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-sky-400"
-              />
-              {errors.subject && <p className="text-xs text-rose-500 mt-1">{errors.subject}</p>}
-            </div>
+              {/* Phone + Country Code */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Mobile Number (10 Digits) *
+                </label>
+                <div className="grid grid-cols-[100px_1fr] gap-3">
+                  <select
+                    name="countryCode"
+                    value={form.countryCode}
+                    onChange={handleChange}
+                    className="bg-white border border-gray-200 focus:border-2 focus:border-blue-600 rounded-md px-3 py-3 text-sm font-semibold text-gray-900 outline-none cursor-pointer"
+                  >
+                    {countryCodes.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
 
-            <div>
-              <textarea
-                name="message"
-                value={form.message}
-                onChange={handleChange}
-                placeholder="Your Message"
-                className="w-full px-4 py-3 border rounded-xl bg-white/70 dark:bg-slate-900/45 border-gray-200 dark:border-white/10 outline-none focus:ring-2 focus:ring-sky-400 h-28 md:h-32"
-                required
-              />
-              {errors.message && <p className="text-xs text-rose-500 mt-1">{errors.message}</p>}
-            </div>
+                  <input
+                    name="phone"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="e.g. 9876543210"
+                    inputMode="numeric"
+                    className="w-full bg-white border border-gray-200 focus:border-2 focus:border-blue-600 rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all"
+                  />
+                </div>
+                {errors.phone && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errors.phone}
+                  </p>
+                )}
+              </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-gradient-to-r from-[#0ea5e9] to-[#22d3ee] text-white py-3 rounded-xl font-semibold shadow-[0_12px_30px_rgba(14,165,233,0.35)] hover:-translate-y-0.5 transition disabled:opacity-70"
-            >
-              {loading ? "Sending..." : "Send Message"}
-            </button>
+              {/* Subject */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Subject
+                </label>
+                <input
+                  name="subject"
+                  value={form.subject}
+                  onChange={handleChange}
+                  placeholder="e.g. Full-Stack Role Opportunity"
+                  className="w-full bg-white border border-gray-200 focus:border-2 focus:border-blue-600 rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all"
+                />
+                {errors.subject && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errors.subject}
+                  </p>
+                )}
+              </div>
 
-            {status.message && (
-              <p className={clsx(
-                "text-sm",
-                status.type === "success" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"
-              )}>
-                {status.message}
-              </p>
-            )}
+              {/* Message */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Message Details *
+                </label>
+                <textarea
+                  name="message"
+                  value={form.message}
+                  onChange={handleChange}
+                  rows={4}
+                  placeholder="Write your message or inquiry..."
+                  className="w-full bg-white border border-gray-200 focus:border-2 focus:border-blue-600 rounded-md px-4 py-3 text-sm text-gray-900 outline-none transition-all resize-none"
+                />
+                {errors.message && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errors.message}
+                  </p>
+                )}
+              </div>
 
-            <div className="pt-1 text-center text-gray-400 text-sm tracking-[0.2em]">
-              {"<//Coding | Learning | Building>"}
-            </div>
-          </form>
+              {/* Status Notice */}
+              {status.message && (
+                <div
+                  className={clsx(
+                    "p-4 rounded-md text-sm font-semibold flex items-center gap-2",
+                    status.type === "success"
+                      ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                      : "bg-rose-100 text-rose-800 border border-rose-200"
+                  )}
+                >
+                  {status.type === "success" ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                  )}
+                  <span>{status.message}</span>
+                </div>
+              )}
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={loading}
+                className={clsx(
+                  "w-full h-14 rounded-md bg-blue-600 text-white font-bold text-base flex items-center justify-center gap-2 cursor-pointer",
+                  "hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all duration-200",
+                  loading && "opacity-60 pointer-events-none"
+                )}
+              >
+                <span>{loading ? "Sending Message..." : "Send Message"}</span>
+                <ArrowUpRight className="w-5 h-5" />
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

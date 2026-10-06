@@ -1,11 +1,51 @@
 @config "../../tailwind.config.js";
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-	color-scheme: light;
+@layer base {
+  :root {
+    --background: #ffffff;
+    --foreground: #111827;
+    --primary: #3b82f6;
+    --secondary: #10b981;
+    --accent: #f59e0b;
+    --muted: #f3f4f6;
+    --border: #e5e7eb;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #f9fafb;
+    color: #111827;
+    font-family: var(--font-outfit), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: #3b82f6;
+    color: #ffffff;
+  }
 }
 
-:root.dark {
-	color-scheme: dark;
+/* Flat Design: Zero Artificial Depth */
+* {
+  box-shadow: none !important;
+}
+
+/* Custom Scrollbar for Admin */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f3f4f6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3b82f6;
 }

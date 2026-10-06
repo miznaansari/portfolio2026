@@ -13,17 +13,17 @@ model Project {
   // Basic Info
   title         String
   slug          String   @unique
-  description   String
-  shortDesc     String?
+  description   String   @db.Text
+  shortDesc     String?  @db.Text
 
   // Media
-  thumbnail     String
+  thumbnail     String   @db.Text
   images        Json? // array of image URLs
 
   // Links
-  githubUrl     String?
-  liveUrl       String?
-  linkedinUrl   String?
+  githubUrl     String?  @db.Text
+  liveUrl       String?  @db.Text
+  linkedinUrl   String?  @db.Text
 
   // Tech & Tags
   techStack     Json     // ["Next.js","Laravel","MongoDB"]
@@ -63,18 +63,18 @@ model Experience {
   isCurrent     Boolean  @default(false)
 
   // Media
-  logo          String?
+  logo          String?  @db.Text
 
   // Description
-  description   String?
+  description   String?  @db.Text
 
   // Tech & Tags
   techStack     Json     // ["Next.js","Prisma"]
   tags          Json?
 
   // Links
-  companyUrl    String?
-  linkedinUrl   String?
+  companyUrl    String?  @db.Text
+  linkedinUrl   String?  @db.Text
 
   // Extra
   location      String?
@@ -93,7 +93,7 @@ model ContactMessage {
   email     String
   phone     String
   subject   String?
-  message   String
+  message   String   @db.Text
   createdAt DateTime @default(now())
 
   @@index([email])

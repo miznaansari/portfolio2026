@@ -3,331 +3,263 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import {
-  ChevronDown,
-  ChevronRight,
+  ExternalLink,
+  Github,
+  Code2,
   Layers,
+  Sparkles,
+  ArrowUpRight,
+  Filter,
 } from "lucide-react";
 
 export default function ProjectsPage() {
-  const [projects, setProjects] = useState([]);
-  const [active, setActive] = useState("All");
-  const [sortBy, setSortBy] = useState("Latest");
-  const [stackFilter, setStackFilter] = useState("All Projects");
-  const [expandedProjectId, setExpandedProjectId] = useState(null);
+  const [apiProjects, setApiProjects] = useState([]);
+  const [activeTag, setActiveTag] = useState("All");
+
+  const staticProjects = [
+    {
+      id: "epassbook-static",
+      title: "E-Passbook",
+      subtitle: "Digital Passbook Management System",
+      date: "June 2026",
+      desc: "Developed a digital passbook management system using Next.js and Prisma. Implemented database integration and transaction management with a responsive user interface for managing passbook-related information.",
+      liveUrl: "https://epassbook-nextjs.vercel.app/",
+      techStack: ["Next.js", "Prisma", "MySQL", "Tailwind CSS", "Full Stack"],
+      isFeatured: true,
+      badgeColor: "bg-blue-600 text-white",
+    },
+    {
+      id: "shieldking-static",
+      title: "ShieldKing",
+      subtitle: "Full-Stack E-Commerce Website",
+      date: "March 2026",
+      desc: "Developed a full-stack e-commerce platform with Next.js. Implemented product browsing, cart, orders, authentication, product management, and real-time order tracking.",
+      liveUrl: "https://shieldking.com.au/",
+      techStack: ["Next.js", "React", "E-Commerce", "Authentication", "Tailwind CSS"],
+      isFeatured: true,
+      badgeColor: "bg-emerald-600 text-white",
+    },
+    {
+      id: "alienmail-static",
+      title: "AlienMail",
+      subtitle: "High-Volume Email Delivery & Queue Engine",
+      date: "December 2025",
+      desc: "High-volume email delivery and automated queue processing system. Engineered with Next.js, Prisma, Redis, and BullMQ for asynchronous job scheduling, template rendering, and resilient background mail pipelines.",
+      liveUrl: "https://alienmail.io/",
+      techStack: ["Next.js", "Prisma", "Redis", "BullMQ", "Node.js", "Tailwind CSS"],
+      isFeatured: true,
+      badgeColor: "bg-purple-600 text-white",
+    },
+    {
+      id: "ekmc-static",
+      title: "EKMC Restaurant Terminal",
+      subtitle: "Offline-First POS & Kitchen Terminal",
+      date: "April 2025",
+      desc: "Enterprise kitchen and order management terminal developed for A2D Eats Pvt. Ltd. Implemented using React and IndexedDB for zero-latency local caching, offline-first reliability, and real-time order sync with backend APIs.",
+      liveUrl: "https://ekmc.a2deats.com/",
+      techStack: ["React", "IndexedDB", "REST APIs", "MUI", "Client Storage"],
+      isFeatured: true,
+      badgeColor: "bg-amber-600 text-white",
+    },
+    {
+      id: "clonespotify-static",
+      title: "Spotify Clone",
+      subtitle: "Audio Streaming Web Player",
+      date: "May 2025",
+      desc: "Pixel-perfect audio streaming player built with React. Features audio playback controls, playlist selection, interactive seekbar, volume modulation, responsive album grids, and pure client-side state handling.",
+      liveUrl: "https://clonespotify-navy.vercel.app/",
+      techStack: ["React", "JavaScript", "HTML5", "CSS3", "Audio Player"],
+      isFeatured: false,
+      badgeColor: "bg-green-600 text-white",
+    },
+    {
+      id: "chatwithfriend-static",
+      title: "ChatWithFriend",
+      subtitle: "Real-Time Messaging Application",
+      date: "January 2025",
+      desc: "Full-stack real-time messaging application built on the MERN stack. Integrates MongoDB, Express, React, and Node.js with instant room connections, live message feeds, user authentication, and responsive communication channels.",
+      liveUrl: "https://chatwithfriend.vercel.app/",
+      techStack: ["MERN Stack", "MongoDB", "Express.js", "React", "Node.js"],
+      isFeatured: false,
+      badgeColor: "bg-rose-600 text-white",
+    },
+  ];
 
   useEffect(() => {
     fetch("/api/projects")
-      .then(res => res.json())
-      .then(data => setProjects(data));
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setApiProjects(data);
+        }
+      })
+      .catch(() => setApiProjects([]));
   }, []);
 
-  const categories = [
-    "All",
-    ...Array.from(
-      new Set(
-        projects
-          .flatMap((project) =>
-            (Array.isArray(project?.tags) ? project.tags : []).slice(0, 2)
-          )
-          .map((tag) => String(tag || "").trim())
-          .filter(Boolean)
-      )
+  // Combine static resume projects with database records
+  const allProjects = [
+    ...staticProjects,
+    ...apiProjects.filter(
+      (p) =>
+        !staticProjects.some(
+          (sp) => sp.title.toLowerCase() === (p.title || "").toLowerCase()
+        )
     ),
   ];
 
-  const stackFilters = ["All Projects", "Laravel", "MERN", "Next.js"];
+  const tags = [
+    "All",
+    "Next.js",
+    "React",
+    "Prisma",
+    "Redis",
+    "BullMQ",
+    "IndexedDB",
+    "MERN Stack",
+    "E-Commerce",
+  ];
 
-  const categoryIcons = {
-    All: Layers,
-  };
-
-  const getSortDate = (project) => {
-    const source = project?.startedAt || project?.createdAt || project?.updatedAt;
-    const parsed = source ? new Date(source).getTime() : 0;
-    return Number.isFinite(parsed) ? parsed : 0;
-  };
-
-  const formatDate = (value) => {
-    if (!value) return "N/A";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "N/A";
-    return date.toLocaleDateString();
-  };
-
-  const sortedProjects = [...projects].sort((a, b) => {
-    const featuredDiff = Number(Boolean(b?.isFeatured)) - Number(Boolean(a?.isFeatured));
-    if (featuredDiff !== 0) return featuredDiff;
-
-    const aDate = getSortDate(a);
-    const bDate = getSortDate(b);
-
-    if (sortBy === "Oldest") return aDate - bDate;
-    return bDate - aDate;
-  });
-
-  const filtered =
-    active === "All"
-      ? sortedProjects
-      : sortedProjects.filter((project) =>
-          (project.tags || []).some(
-            (tag) => String(tag).toLowerCase() === active.toLowerCase()
+  const filteredProjects =
+    activeTag === "All"
+      ? allProjects
+      : allProjects.filter((p) =>
+          (p.techStack || p.tags || []).some((t) =>
+            String(t).toLowerCase().includes(activeTag.toLowerCase())
           )
         );
-
-  const finalProjects =
-    stackFilter === "All Projects"
-      ? filtered
-      : filtered.filter((p) =>
-          (p.techStack || []).some(
-            (tech) => tech.toLowerCase() === stackFilter.toLowerCase()
-          )
-        );
-
-  const techClassName = (tech) => {
-    const normalized = tech?.toLowerCase() || "";
-    if (normalized.includes("laravel")) {
-      return "bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300";
-    }
-    if (normalized.includes("mern")) {
-      return "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300";
-    }
-    if (normalized.includes("next")) {
-      return "bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-200";
-    }
-    return "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200";
-  };
 
   return (
-    <div
-      className={clsx(
-        "relative  min-h-screen pt-25 md:pt-24 px-4  md:px-6 lg:px-8 pb-8 md:pb-10 transition-colors duration-500 overflow-x-hidden",
-        "bg-[radial-gradient(circle_at_8%_10%,#e0f2fe_0%,#f8fafc_45%,#eef2ff_100%)] text-gray-900",
-        "dark:bg-[radial-gradient(circle_at_12%_15%,#0f172a_0%,#0b0b0f_45%,#09090b_100%)] dark:text-white"
-      )}
-    >
-      <div className="pointer-events-none absolute -top-20 -left-24 h-72 w-72 rounded-full bg-cyan-300/30 dark:bg-cyan-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute top-28 -right-24 h-72 w-72 rounded-full bg-indigo-300/20 dark:bg-indigo-500/15 blur-3xl" />
-
-      <div className="relative z-10 max-w-7xl mx-auto">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-5 md:mb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">My Projects</h1>
-          <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
-            Explore the projects I&apos;ve worked on, from web apps to software solutions.
+    <div className="min-h-screen bg-white text-gray-900 pb-24">
+      {/* =========================================================================
+          HERO BANNER: FLAT DESIGN WITH BLUE ACCENTS
+      ========================================================================= */}
+      <section className="w-full bg-gray-50 border-b border-gray-200 py-14 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
+            <Code2 className="w-3.5 h-3.5" /> Portfolio Archive
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+            Projects &amp; Applications
+          </h1>
+          <p className="mt-3 text-base sm:text-lg text-gray-600 max-w-2xl leading-relaxed">
+            Real-world systems, full-stack platforms, and digital tools developed with Next.js, React, Node.js, and Prisma.
           </p>
-        </div>
 
-        <label
-          className={clsx(
-            "inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-sm w-full sm:w-fit",
-            "bg-white border-gray-300 text-gray-700",
-            "dark:bg-slate-900/45 dark:border-white/10 dark:text-gray-300"
-          )}
-        >
-          <span>Sort by:</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="appearance-none bg-transparent outline-none pr-1"
-          >
-            <option>Latest</option>
-            <option>Oldest</option>
-          </select>
-          <ChevronDown className="w-4 h-4 opacity-70" />
-        </label>
-      </div>
-
-      {/* STACK FILTERS */}
-      <div
-        className={clsx(
-          "max-w-full flex sm:flex-wrap gap-2 mb-4 rounded-2xl p-2 border overflow-x-auto",
-          "bg-white/70 border-gray-200",
-          "dark:bg-slate-900/45 dark:border-white/10"
-        )}
-      >
-        {stackFilters.map((item) => (
-          <button
-            key={item}
-            onClick={() => setStackFilter(item)}
-            className={clsx(
-              "px-3 py-1.5 rounded-xl text-sm transition-colors whitespace-nowrap",
-              stackFilter === item
-                ? "bg-white shadow-sm text-gray-900 dark:bg-white/10 dark:text-white"
-                : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/5"
-            )}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-
-      {/* FILTERS */}
-      <div className="max-w-full flex gap-2.5 sm:gap-3 mb-7 md:mb-8 overflow-x-auto sm:overflow-visible">
-        {categories.map(cat => (
-          <button
-            key={cat}
-            onClick={() => setActive(cat)}
-            className={clsx(
-              "px-4 py-2 rounded-full text-sm transition inline-flex items-center gap-2 border whitespace-nowrap",
-              active === cat
-                ? "bg-rose-100 border-rose-200 text-rose-600 dark:bg-rose-500/20 dark:border-rose-500/30 dark:text-rose-300"
-                : "bg-white border-gray-200 text-gray-600 hover:bg-gray-100 dark:bg-slate-900/35 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/10"
-            )}
-          >
-            {(() => {
-              const Icon = categoryIcons[cat] || Layers;
-              return <Icon className="w-4 h-4" />;
-            })()}
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* GRID */}
-      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 md:gap-6">
-        {finalProjects.map(project => (
-          <div
-            key={project.id}
-            className={clsx(
-              "rounded-2xl border transition overflow-hidden",
-              "bg-white border-gray-200 shadow-sm hover:shadow-md",
-              "dark:bg-slate-900/35 dark:border-white/10 dark:shadow-[0_24px_60px_rgba(2,6,23,0.45)]"
-            )}
-          >
-            <div className="relative">
-              <img
-                src={project.thumbnail}
-                className="w-full h-40 sm:h-44 object-cover"
-                alt={project.title}
-              />
-
-              {project.isFeatured && (
-                <span className="absolute left-3 top-3 rounded-full bg-amber-400/95 px-3 py-1 text-xs font-semibold text-amber-950 shadow-sm">
-                  Featured
-                </span>
-              )}
-            </div>
-
-            <div className="p-4">
-              <h2 className="font-semibold text-xl leading-tight">
-                {project.title}
-              </h2>
-
-              <p className={clsx(
-                "text-gray-500 dark:text-gray-400 text-sm mb-3",
-                expandedProjectId === project.id ? "" : "line-clamp-2"
-              )}>
-                {expandedProjectId === project.id
-                  ? (project.description || project.shortDesc || "No description available.")
-                  : project.shortDesc}
-              </p>
-
-              {/* TAGS */}
-              <div className="flex flex-wrap gap-2 mb-4">
-                {project.techStack?.map((tech, i) => (
-                  <span
-                    key={i}
-                    className={clsx(
-                      "text-xs px-2.5 py-1 rounded-full border border-transparent",
-                      techClassName(tech)
-                    )}
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-
-              {/* ACTIONS */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setExpandedProjectId((prev) => (prev === project.id ? null : project.id))}
-                  className={clsx(
-                    "inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm border",
-                    "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100",
-                    "dark:bg-slate-900/45 dark:text-gray-200 dark:border-white/10 dark:hover:bg-white/10"
-                  )}
-                >
-                  {expandedProjectId === project.id ? "Hide Details" : "View Project"}
-                  <ChevronRight
-                    className={clsx(
-                      "w-4 h-4 transition-transform",
-                      expandedProjectId === project.id && "rotate-90"
-                    )}
-                  />
-                </button>
-
-                {project.liveUrl ? (
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300"
-                  >
-                    Live Project
-                  </a>
-                ) : (
-                  <span className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-400 dark:border-white/10 dark:bg-white/5 dark:text-gray-500">
-                    Live N/A
-                  </span>
+          {/* Tag Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2 mt-8 pt-6 border-t border-gray-200">
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider mr-2 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5" /> Filter by Stack:
+            </span>
+            {tags.map((tag) => (
+              <button
+                key={tag}
+                onClick={() => setActiveTag(tag)}
+                className={clsx(
+                  "px-4 py-2 rounded-md text-xs font-bold transition-all duration-200 cursor-pointer",
+                  activeTag === tag
+                    ? "bg-blue-600 text-white"
+                    : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
                 )}
-              </div>
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
-              {expandedProjectId === project.id && (
-                <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/5">
-                  <div className="grid grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-300">
-                    <div><span className="font-semibold">Category:</span> {project.category || "N/A"}</div>
-                    <div><span className="font-semibold">Role:</span> {project.role || "N/A"}</div>
-                    <div><span className="font-semibold">Organization:</span> {project.organization || "N/A"}</div>
-                    <div><span className="font-semibold">Team Size:</span> {project.teamSize ?? "N/A"}</div>
-                    <div><span className="font-semibold">Started:</span> {formatDate(project.startedAt)}</div>
-                    <div><span className="font-semibold">Completed:</span> {formatDate(project.completedAt)}</div>
-                  </div>
+      {/* =========================================================================
+          PROJECTS GRID: 1 COL (MOBILE) -> 2 COLS (MD) -> 3 COLS (LG/XL)
+      ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredProjects.map((project) => (
+            <div
+              key={project.id || project.slug || project.title}
+              className="bg-gray-50 border border-gray-200 rounded-lg p-6 flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] hover:bg-blue-50/30"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <span
+                    className={clsx(
+                      "px-3 py-1 rounded-md text-xs font-bold",
+                      project.badgeColor || "bg-blue-100 text-blue-700"
+                    )}
+                  >
+                    {project.date || "Production Project"}
+                  </span>
 
-                  {(project.githubUrl || project.liveUrl) && (
-                    <div className="mt-3 flex flex-wrap gap-3">
-                      {project.githubUrl && (
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sm text-indigo-600 hover:underline dark:text-indigo-300"
-                        >
-                          Source Code
-                        </a>
-                      )}
-                      {project.liveUrl && (
-                        <a
-                          href={project.liveUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-sm text-blue-600 hover:underline dark:text-blue-300"
-                        >
-                          Open Live Site
-                        </a>
-                      )}
-                    </div>
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800"
+                    >
+                      <span>Live Site</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   )}
                 </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
 
-      {finalProjects.length === 0 && (
-        <div
-          className={clsx(
-            "mt-8 rounded-2xl border p-8 text-center",
-            "bg-white border-gray-200 text-gray-500",
-            "dark:bg-slate-900/35 dark:border-white/10 dark:text-gray-300"
-          )}
-        >
-          No projects found for this filter.
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+                  {project.title}
+                </h2>
+                {project.subtitle && (
+                  <p className="text-xs sm:text-sm font-semibold text-blue-600 mt-1">
+                    {project.subtitle}
+                  </p>
+                )}
+
+                <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+                  {project.desc || project.description || project.shortDesc}
+                </p>
+              </div>
+
+              <div className="mt-6 pt-5 border-t border-gray-200/70">
+                {/* Tech Stack Badges */}
+                <div className="flex flex-wrap gap-1.5 mb-5">
+                  {(project.techStack || project.tags || []).map((t, i) => (
+                    <span
+                      key={i}
+                      className="px-2.5 py-1 rounded text-xs font-semibold bg-white border border-gray-200 text-gray-700"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2.5">
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 h-11 rounded-md bg-blue-600 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-blue-700 transition-colors"
+                    >
+                      <span>Live Application</span>
+                      <ArrowUpRight className="w-4 h-4" />
+                    </a>
+                  )}
+
+                  {project.githubUrl && (
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="h-11 px-3 rounded-md bg-white border border-gray-200 text-gray-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-gray-100 transition-colors"
+                    >
+                      <Github className="w-4 h-4" />
+                      <span>Code</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-      )}
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,184 +1,185 @@
-import clsx from "clsx";
+import { Briefcase, CheckCircle2, Calendar, MapPin, Building2 } from "lucide-react";
+import Link from "next/link";
 
-// ✅ helper to format duration
-function formatDuration(start, end, isCurrent) {
-    const options = { month: "short", year: "numeric" };
+// Resume-verified experiences
+const verifiedExperiences = [
+  {
+    id: "a2d-fullstack",
+    role: "Full Stack Developer",
+    company: "A2D Eats Pvt. Ltd.",
+    type: "Full-Time",
+    period: "Oct 2025 – Present",
+    isCurrent: true,
+    points: [
+      "Build and maintain full-stack web applications using Next.js, React, Prisma and MySQL.",
+      "Develop responsive user interfaces and integrate frontend applications with backend APIs.",
+      "Use BullMQ for background jobs and asynchronous processing of high-volume tasks.",
+    ],
+    techStack: ["Next.js", "React", "Prisma", "MySQL", "BullMQ", "Redis", "Node.js"],
+  },
+  {
+    id: "a2d-intern",
+    role: "Frontend Developer Intern",
+    company: "A2D Eats Pvt. Ltd.",
+    type: "Internship",
+    period: "Apr 2025 – Sep 2025",
+    isCurrent: false,
+    points: [
+      "Built responsive and user-friendly interfaces using React.js and MUI.",
+      "Integrated REST APIs and managed frontend data with IndexedDB.",
+      "Worked on production-oriented frontend features and collaborated on application development.",
+    ],
+    techStack: ["React.js", "MUI", "REST APIs", "IndexedDB", "JavaScript", "CSS3"],
+  },
+];
 
-    const startDate = new Date(start).toLocaleDateString("en-US", options);
-    const endDate = isCurrent
-        ? "Present"
-        : end
-            ? new Date(end).toLocaleDateString("en-US", options)
-            : "";
-
-    return `${startDate} - ${endDate}`;
-}
-
-function parseJSON(value) {
-    if (!value) return [];
-
-    if (Array.isArray(value)) return value;
-
-    try {
-        return JSON.parse(value);
-    } catch {
-        return String(value)
-            .split(",")
-            .map((v) => v.trim())
-            .filter(Boolean);
-    }
-}
-
-// ✅ FETCH DATA (SSR)
-async function getExperiences() {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/experience`, {
-        cache: "no-store", // always fresh
+async function getDbExperiences() {
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+  try {
+    const res = await fetch(`${baseUrl}/api/experience`, {
+      cache: "no-store",
     });
-
     if (!res.ok) return [];
-
-    return res.json();
+    return await res.json();
+  } catch {
+    return [];
+  }
 }
 
 export default async function ExperiencePage() {
-    const experiences = await getExperiences();
-    const currentCount = experiences.filter((exp) => exp.isCurrent).length;
-    const totalCount = experiences.length;
+  const dbExperiences = await getDbExperiences();
 
-    return (
-        <section
-            className={clsx(
-                "relative min-h-screen overflow-hidden px-4 md:px-6 lg:px-8 py-10",
-                "bg-[#f5f8ff] text-slate-900",
-                "dark:bg-[#060a16] dark:text-slate-100"
-            )}
-        >
-            {/* Ambient background */}
-            <div className="pointer-events-none absolute inset-0 -z-10">
-                <div className="absolute -top-24 -left-16 h-72 w-72 rounded-full bg-cyan-300/30 blur-3xl dark:bg-cyan-500/20" />
-                <div className="absolute top-1/3 -right-20 h-80 w-80 rounded-full bg-indigo-300/20 blur-3xl dark:bg-indigo-500/20" />
+  // Combine verified experiences with any custom records from db
+  const experiences = [
+    ...verifiedExperiences,
+    ...dbExperiences.filter(
+      (db) =>
+        !verifiedExperiences.some(
+          (ve) => ve.role.toLowerCase() === (db.role || "").toLowerCase()
+        )
+    ),
+  ];
+
+  return (
+    <div className="min-h-screen bg-white text-gray-900 pb-24">
+      {/* =========================================================================
+          HERO BANNER: FLAT DESIGN
+      ========================================================================= */}
+      <section className="w-full bg-gray-50 border-b border-gray-200 py-14 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
+            <Briefcase className="w-3.5 h-3.5" /> Career History
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">
+            Work Experience
+          </h1>
+          <p className="mt-3 text-base sm:text-lg text-gray-600 max-w-2xl leading-relaxed">
+            Professional trajectory spanning full-stack development, background job architectures, and production frontend systems.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4 mt-8 pt-6 border-t border-gray-200">
+            <div className="bg-white px-4 py-2 rounded-md border border-gray-200 text-xs font-bold text-gray-700">
+              <span className="text-blue-600 font-extrabold">1+ Year</span> Full Stack Experience
             </div>
+            <div className="bg-white px-4 py-2 rounded-md border border-gray-200 text-xs font-bold text-gray-700">
+              <span className="text-emerald-600 font-extrabold">6 Months</span> Frontend Internship
+            </div>
+            <div className="bg-white px-4 py-2 rounded-md border border-gray-200 text-xs font-bold text-gray-700">
+              <span className="text-amber-600 font-extrabold">A2D Eats Pvt. Ltd.</span> Active Engineer
+            </div>
+          </div>
+        </div>
+      </section>
 
-            <div className="mx-auto max-w-6xl">
-                {/* Header */}
-                <div className="mb-9 md:mb-12">
-                    <p className="inline-flex items-center rounded-full border border-cyan-300/60 bg-white/70 px-3 py-1 text-xs uppercase tracking-[0.18em] text-cyan-700 backdrop-blur dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300">
-                        Experience Matrix
-                    </p>
+      {/* =========================================================================
+          EXPERIENCE TIMELINE: COLOR-BLOCK CARDS
+      ========================================================================= */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        <div className="space-y-8">
+          {experiences.map((exp, idx) => (
+            <div
+              key={exp.id || idx}
+              className="bg-gray-50 border border-gray-200 rounded-lg p-6 sm:p-10 transition-all duration-200 hover:scale-[1.01]"
+            >
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-200">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                      {exp.role}
+                    </h2>
+                    {exp.isCurrent && (
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        Current Role
+                      </span>
+                    )}
+                  </div>
 
-                    <h1 className="mt-4 text-3xl md:text-5xl font-semibold tracking-tight leading-tight">
-                        Building production-grade products with
-                        <span className="block bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 bg-clip-text text-transparent dark:from-cyan-300 dark:via-blue-300 dark:to-indigo-300">
-                            clean systems and bold UI
-                        </span>
-                    </h1>
-
-                    <p className="mt-4 max-w-3xl text-sm md:text-base text-slate-600 dark:text-slate-300">
-                        A focused timeline of roles where I shipped features, improved developer velocity,
-                        and delivered user experiences that scale.
-                    </p>
-
-                    <div className="mt-6 flex flex-wrap gap-3">
-                        <div className="rounded-xl border border-slate-200 bg-white/80 px-4 py-2 text-sm shadow-sm dark:border-white/10 dark:bg-white/5">
-                            <span className="text-slate-500 dark:text-slate-400">Total Roles:</span>{" "}
-                            <span className="font-semibold">{totalCount}</span>
-                        </div>
-                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2 text-sm shadow-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
-                            <span className="text-emerald-700 dark:text-emerald-300">Current Roles:</span>{" "}
-                            <span className="font-semibold">{currentCount}</span>
-                        </div>
-                    </div>
+                  <div className="flex items-center gap-2 text-base font-semibold text-blue-600 mt-1">
+                    <Building2 className="w-4 h-4" />
+                    <span>{exp.company}</span>
+                    <span className="text-gray-400">•</span>
+                    <span className="text-gray-600 font-normal">{exp.type || "Full-Time"}</span>
+                  </div>
                 </div>
 
-                {experiences.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white/80 p-8 text-center text-slate-500 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-                        No experience records found.
-                    </div>
-                ) : (
-                    <div className="relative pl-7 md:pl-10">
-                        {/* Vertical rail */}
-                        <div className="absolute left-2.5 md:left-4 top-0 bottom-0 w-px bg-gradient-to-b from-cyan-400/70 via-blue-400/50 to-transparent dark:from-cyan-400 dark:via-blue-500/60" />
+                <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-700 bg-white border border-gray-200 px-3.5 py-2 rounded-md self-start sm:self-auto">
+                  <Calendar className="w-4 h-4 text-blue-600" />
+                  <span>{exp.period || exp.duration}</span>
+                </div>
+              </div>
 
-                        <div className="space-y-6">
-                            {experiences.map((exp, index) => {
-                                const tech = parseJSON(exp.techStack);
+              {/* Bullet Points */}
+              <div className="py-6 space-y-3">
+                {(exp.points || [exp.description]).filter(Boolean).map((pt, pIdx) => (
+                  <div key={pIdx} className="flex items-start gap-3 text-sm sm:text-base text-gray-700">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{pt}</span>
+                  </div>
+                ))}
+              </div>
 
-                                return (
-                                    <article key={exp.id} className="relative">
-                                        {/* rail node */}
-                                        <div className="absolute -left-[23px] md:-left-8 top-8 h-3.5 w-3.5 rounded-full bg-cyan-500 ring-4 ring-cyan-100 shadow-sm dark:ring-cyan-500/20" />
-
-                                        <div
-                                            className={clsx(
-                                                "group rounded-2xl border p-4 md:p-5 backdrop-blur",
-                                                "bg-white/85 border-slate-200 shadow-sm",
-                                                "dark:bg-[#0c1326]/85 dark:border-slate-700/70 dark:shadow-black/40",
-                                                "transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg",
-                                                index % 2 === 0
-                                                    ? "border-l-4 border-l-cyan-400 dark:border-l-cyan-400"
-                                                    : "border-l-4 border-l-indigo-400 dark:border-l-indigo-400"
-                                            )}
-                                        >
-                                            <div className="flex flex-col sm:flex-row gap-4">
-                                                {/* logo */}
-                                                <div className="h-14 w-14 shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-slate-800/70">
-                                                    <img
-                                                        src={exp.logo || "/placeholder.png"}
-                                                        alt={exp.company}
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                </div>
-
-                                                {/* body */}
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-2">
-                                                        <h2 className="text-lg md:text-xl font-semibold text-slate-900 dark:text-white">
-                                                            {exp.role}
-                                                        </h2>
-
-                                                        {exp.isCurrent && (
-                                                            <span className="inline-flex w-fit items-center rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                                                Active
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                                                        {exp.company} <span className="opacity-60">•</span> {exp.employmentType}
-                                                    </p>
-
-                                                    <p className="mt-1 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                                                        {formatDuration(exp.startDate, exp.endDate, exp.isCurrent)}
-                                                    </p>
-
-                                                    {exp.description && (
-                                                        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                                                            {exp.description}
-                                                        </p>
-                                                    )}
-
-                                                    {tech.length > 0 && (
-                                                        <div className="mt-4 flex flex-wrap gap-2">
-                                                            {tech.map((t, idx) => (
-                                                                <span
-                                                                    key={idx}
-                                                                    className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
-                                                                >
-                                                                    {t}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </article>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
+              {/* Tech Stack */}
+              {(exp.techStack || []).length > 0 && (
+                <div className="pt-6 border-t border-gray-200 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-500 mr-2">
+                    Technologies:
+                  </span>
+                  {(Array.isArray(exp.techStack)
+                    ? exp.techStack
+                    : String(exp.techStack).split(",")
+                  ).map((t, tIdx) => (
+                    <span
+                      key={tIdx}
+                      className="px-3 py-1 rounded-md text-xs font-semibold bg-white border border-gray-200 text-gray-800"
+                    >
+                      {String(t).trim()}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
-        </section>
-    );
+          ))}
+        </div>
+
+        {/* Bottom Banner */}
+        <div className="mt-12 p-8 rounded-lg bg-blue-50 border-2 border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div>
+            <h3 className="text-xl font-bold text-blue-900">
+              Interested in working together?
+            </h3>
+            <p className="text-sm text-blue-700 mt-1">
+              Available for full-stack engineering roles and high-impact digital initiatives.
+            </p>
+          </div>
+          <Link
+            href="/contact"
+            className="h-12 px-6 rounded-md bg-blue-600 text-white font-semibold text-sm flex items-center justify-center hover:bg-blue-700 transition-colors shrink-0"
+          >
+            Get in Touch
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
 }

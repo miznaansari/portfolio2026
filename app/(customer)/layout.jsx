@@ -1,77 +1,58 @@
-import { Geist, Geist_Mono } from "next/font/google";
-import { Inter } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import "../../node_modules/react-image-gallery/styles/image-gallery.css";
 import BNavbar from "./customer/components/Navbar/BNavbar";
-import { Poppins } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
-
 import { requireUser } from "@/lib/requireUser";
 import ClarityInit from "@/lib/ClarityInit";
+import AiChatSpotlight from "@/components/AiChatSpotlight";
 
 /* =========================
-   FONTS
+   TYPOGRAPHY: OUTFIT
 ========================= */
-
-// ✅ PRIMARY UI FONT
-const inter = Inter({
+const outfit = Outfit({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-outfit",
+  weight: ["300", "400", "500", "600", "700", "800"],
   display: "swap",
-});
-
-// ✅ OPTIONAL (if used anywhere)
-const geistSans = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-sans",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
 });
 
 /* =========================
    METADATA
 ========================= */
 export const metadata = {
-  metadataBase: new URL("https://your-domain.com"),
+  metadataBase: new URL("https://mizna2026.vercel.app"),
 
   title: {
-    default: "Mohd Mizna Ansari | Portfolio",
+    default: "Mohd Mizna Ansari | Full Stack Developer",
     template: "%s | Mohd Mizna Ansari",
   },
 
   description:
-    "I started with HTML, then grew through PHP, Laravel, React, MERN, and now Next.js. I keep learning new technologies every day and building better products with each step.",
+    "Full Stack Developer with experience in Next.js, React, Node.js, Prisma, MySQL, Redis, and BullMQ. Building scalable, production-ready web applications.",
   keywords: [
     "Mohd Mizna Ansari",
-    "portfolio",
-    "web developer",
-    "full stack developer",
-    "HTML",
-    "PHP",
-    "Laravel",
-    "React",
-    "MERN",
+    "Full Stack Developer",
     "Next.js",
+    "React",
+    "Node.js",
+    "Prisma",
+    "MySQL",
+    "BullMQ",
+    "Redis",
+    "Mau",
+    "Uttar Pradesh",
   ],
 
   applicationName: "Mohd Mizna Ansari Portfolio",
-
   authors: [{ name: "Mohd Mizna Ansari" }],
   creator: "Mohd Mizna Ansari",
 
   openGraph: {
-    title: "Mohd Mizna Ansari | Portfolio",
+    title: "Mohd Mizna Ansari | Full Stack Developer",
     description:
-      "Journey: HTML, PHP, Laravel, React, MERN, and Next.js. Building modern products while learning continuously.",
-    url: "https://your-domain.com",
+      "Full Stack Developer skilled in Next.js, React, Node.js, Prisma, MySQL, Redis, and BullMQ.",
+    url: "https://mizna2026.vercel.app",
     siteName: "Mohd Mizna Ansari Portfolio",
     locale: "en_IN",
     type: "website",
@@ -82,68 +63,43 @@ export const metadata = {
     follow: true,
   },
 
-  // 🌍 GEO TAGS
   other: {
-    "geo.region": "IN",
-    "geo.placename": "Basti, Uttar Pradesh",
-    "geo.position": "26.8138;82.7638",
-    ICBM: "26.8138, 82.7638",
+    "geo.region": "IN-UP",
+    "geo.placename": "Mau, Uttar Pradesh",
+    "geo.position": "25.9416;83.5611",
+    ICBM: "25.9416, 83.5611",
   },
 };
 
 export const viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
-  ],
+  themeColor: "#3b82f6",
 };
+
 /* =========================
    ROOT LAYOUT
 ========================= */
-
 export default async function RootLayout({ children }) {
+  await requireUser();
 
-  const isLoggedIn = await requireUser();
-  console.log('isLoggedInisLoggedIn', isLoggedIn)
   return (
-    <html lang="en" className="mobile_mode light" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function () {
-                try {
-                  var saved = localStorage.getItem('theme');
-                  var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                  var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
-                  var root = document.documentElement;
-                  root.classList.remove('light', 'dark');
-                  root.classList.add(theme);
-                  root.setAttribute('data-theme', theme);
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
-      </head>
+    <html lang="en" className="light" suppressHydrationWarning>
       <body
         className={`
-          bg-[#f8fafc] text-gray-900
-          dark:bg-gradient-to-br dark:from-black dark:via-zinc-900 dark:to-zinc-800 dark:text-white
-          transition-colors duration-300
-          ${poppins.className}
-          ${inter.className}
-          ${geistSans.variable}
-          ${geistMono.variable}
-          antialiased 
+          bg-white text-gray-900 min-h-screen antialiased selection:bg-blue-600 selection:text-white
+          ${outfit.className}
+          ${outfit.variable}
         `}
       >
+        <NextTopLoader color="#3b82f6" showSpinner={false} height={3} />
         <BNavbar />
-          <ClarityInit />
-            <NextTopLoader showSpinner={false} />
-            <div className="">
-              {children}</div>
+        <ClarityInit />
 
+        <div className="relative w-full min-h-screen">
+          {children}
+        </div>
+
+        {/* Global Spotlight AI Assistant */}
+        <AiChatSpotlight />
       </body>
     </html>
   );
