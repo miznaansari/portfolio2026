@@ -52,7 +52,7 @@ function Art({ src, portrait, strips }) {
   );
 }
 
-export default function ProjectChapter({ project, opening, layout, strips, Stage, hasArt, hasPortrait, isFirst, isLast }) {
+export default function ProjectChapter({ project, opening, openingSize, layout, strips, Stage, hasArt, hasPortrait, isFirst, isLast }) {
   const root = useRef(null);
   const stage = useRef(null);
 
@@ -252,7 +252,10 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
 
         <div aria-hidden="true" className="chapter-open pointer-events-none absolute inset-0 z-10 motion-reduce:hidden">
           {hasArt && <Art src={project.image} portrait={hasPortrait && project.portrait} strips={strips} />}
-          <div className="chapter-screen gutter absolute inset-x-0 top-0 flex flex-col justify-center text-[clamp(64px,17vw,290px)] font-extrabold leading-[0.86] tracking-[-0.055em]">
+          <div
+            className="chapter-screen gutter absolute inset-x-0 top-0 flex flex-col justify-center text-[clamp(64px,17vw,290px)] font-extrabold leading-[0.86] tracking-[-0.055em]"
+            style={openingSize && { fontSize: openingSize }}
+          >
             {opening.map((line, i) => (
               <span key={line} className={i % 2 ? "open-line block text-right" : "open-line block"}>
                 {line}

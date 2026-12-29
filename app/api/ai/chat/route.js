@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { localAnswer } from "@/lib/assistant-answers";
+import { askGemini } from "@/lib/gemini";
 
 // =========================================================================
 // SYSTEM KNOWLEDGE BASE: MOHD MIZNA ANSARI
@@ -112,19 +113,6 @@ export async function POST(req) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    // If API key is not yet set in .env, return smart contextual fallback
-    if (!apiKey || apiKey.trim() === "") {
-      const fallbackReply = localAnswer(message);
-      return NextResponse.json({
-        success: true,
-        reply: fallbackReply,
-        note: "offline_fallback",
-        sessionId,
-      });
-    }
-
     // Build conversation history for Google Gemini
     // Supported schema: contents: [{ role: 'user'|'model', parts: [{ text: '...' }] }]
     const contents = [];
@@ -146,72 +134,20 @@ export async function POST(req) {
       parts: [{ text: message }],
     });
 
-    // Try candidate models in order of user preference
-    const candidateModels = [
-      "gemini-3.5-flash-lite",
-      "gemini-3.1-flash-lite",
-      "gemini-2.5-flash-lite",
-      "gemini-2.0-flash-lite",
-      "gemini-1.5-flash",
-    ];
-
-    let aiText = "";
-    let lastError = null;
-
-    for (const model of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`;
-
-        const payload = {
-          systemInstruction: {
-            parts: [{ text: SYSTEM_PROMPT }],
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.6,
-            // Thinking counts towards this too. At 400, answers stopped mid-sentence.
-            maxOutputTokens: 1500,
-          },
-        };
-
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          const parts = data?.candidates?.[0]?.content?.parts ?? [];
-          const candidateText = parts
-            .filter((part) => part.text && !part.thought)
-            .map((part) => part.text)
-            .join("")
-            .trim();
-          if (candidateText) {
-            aiText = candidateText;
-            break;
-          }
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          lastError = errData?.error?.message || `HTTP ${res.status}`;
-          // A rejected key fails the same way for every model, so stop trying.
-          if (res.status === 401) break;
-        }
-      } catch (err) {
-        lastError = err.message;
-      }
-    }
-
-    if (!aiText) {
-      console.warn("[AI Chat API] Gemini endpoint failed or no candidate response:", lastError);
-      // Seamlessly fall back to rich contextual answer so user experience is NEVER disrupted
-      aiText = localAnswer(message);
-    }
+    const { text, error } = await askGemini({
+      system: SYSTEM_PROMPT,
+      contents,
+      config: {
+        temperature: 0.6,
+        // Thinking counts towards this too. At 400, answers stopped mid-sentence.
+        maxOutputTokens: 1500,
+      },
+    });
+    if (!text) console.warn("[AI Chat API] Gemini gave no answer, using the built-in one:", error);
 
     return NextResponse.json({
       success: true,
-      reply: aiText,
+      reply: text ?? localAnswer(message),
       sessionId,
     });
   } catch (error) {

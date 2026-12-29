@@ -15,16 +15,21 @@ export async function middleware(req) {
       return NextResponse.next();
     }
 
+    const signedOut = () =>
+      pathname.startsWith("/admin/api/")
+        ? NextResponse.json({ error: "You are signed out. Sign in again in a new tab, then come back and retry." }, { status: 401 })
+        : NextResponse.redirect(new URL("/admin", req.url));
+
     const c = await cookies();
     const token = c.get("adminToken")?.value;
 
     if (!token) {
-      return NextResponse.redirect(new URL("/admin", req.url));
+      return signedOut();
     }
 
     const decoded = verifyToken(token);
     if (!decoded?.id) {
-      return NextResponse.redirect(new URL("/admin", req.url));
+      return signedOut();
     }
 
     try {
@@ -33,10 +38,10 @@ export async function middleware(req) {
       });
 
       if (!session) {
-        return NextResponse.redirect(new URL("/admin", req.url));
+        return signedOut();
       }
     } catch {
-      return NextResponse.redirect(new URL("/admin", req.url));
+      return signedOut();
     }
   }
 

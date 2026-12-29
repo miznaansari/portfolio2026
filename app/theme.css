@@ -1,0 +1,124 @@
+/* Shared by the public site and the admin panel. */
+
+/* One dark theme. There is no light mode, on the site or in the admin panel. */
+@theme {
+  --color-ink: #0a0a0a;
+  --color-pit: #060607;
+  --color-surface: #121214;
+  --color-line: #26242b;
+  --color-fg: #f5f5f5;
+  --color-soft: #c9c5d1;
+  --color-muted: #918d9b;
+  --color-violet: #a855f7;
+  --color-violet-deep: #8b25f0;
+  --color-violet-pale: #d8b4fe;
+  --color-alert: #ff8a8a;
+
+  --font-sans: var(--font-sora), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --breakpoint-wide: 900px;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background: var(--color-ink);
+  }
+
+  body {
+    background: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-violet);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-violet-pale);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+
+@layer components {
+  .btn-violet {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 8px;
+    background: var(--color-violet-deep);
+    color: #fff;
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    transition: background 0.18s;
+  }
+  .btn-violet:hover {
+    background: #9d3df5;
+  }
+
+  /* Text link with an underline that redraws on hover. */
+  .line-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 3px;
+    transition: background-size 0.45s cubic-bezier(0.76, 0, 0.24, 1), color 0.18s;
+  }
+  .line-link:hover {
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+    color: var(--color-violet-pale);
+  }
+
+  /* ---------- Form fields ---------- */
+  .field {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #4a4653;
+    border-radius: 0;
+    padding: 10px 0 14px;
+    font-size: clamp(18px, 1.7vw, 24px);
+    color: var(--color-fg);
+    outline: none;
+    transition: border-color 0.18s;
+  }
+  .field::placeholder {
+    color: #77727f;
+  }
+  .field:focus {
+    border-bottom-color: var(--color-violet);
+    box-shadow: 0 1px 0 var(--color-violet);
+  }
+  .field[aria-invalid="true"] {
+    border-bottom-color: var(--color-alert);
+  }
+  select.field option {
+    background: #121214;
+  }
+}

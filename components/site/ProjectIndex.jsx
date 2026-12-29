@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { ArrowUpRight, Plus } from "lucide-react";
-import { extraProjects, projects } from "@/lib/portfolio-data";
 import { ScrollTrigger, gsap } from "../motion/gsap";
 import { core } from "../motion/core";
 import { useScene } from "../motion/useScene";
@@ -28,34 +27,21 @@ function build(el, { motion }) {
   });
 }
 
-export default function ProjectIndex({ art }) {
+export default function ProjectIndex({ projects, art }) {
   const root = useRef(null);
-  const [extra, setExtra] = useState([]);
   const [filter, setFilter] = useState("All");
   const [open, setOpen] = useState(null);
   useScene(root, build);
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/projects")
-      .then((res) => res.json())
-      .then((records) => live && setExtra(extraProjects(records)))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
 
   // Rows change height when they open or are filtered out.
   useEffect(() => {
     const timer = setTimeout(() => ScrollTrigger.refresh(), 550);
     return () => clearTimeout(timer);
-  }, [open, filter, extra]);
+  }, [open, filter]);
 
-  const all = [...projects, ...extra];
   const matches = (p) =>
     filter === "All" || p.stack.some((t) => String(t).toLowerCase().includes(filter.toLowerCase()));
-  const shown = all.filter(matches).length;
+  const shown = projects.filter(matches).length;
 
   return (
     <section ref={root} className="gutter min-h-svh pb-[16vh] pt-[18vh]">
@@ -84,11 +70,11 @@ export default function ProjectIndex({ art }) {
         ))}
       </div>
       <p role="status" className="sr-only">
-        {shown} of {all.length} projects shown
+        {shown} of {projects.length} projects shown
       </p>
 
-      <ul className="mt-8" onPointerLeave={() => showOnCore(all.find((p) => p.id === open))}>
-        {all.map((project) => {
+      <ul className="mt-8" onPointerLeave={() => showOnCore(projects.find((p) => p.id === open))}>
+        {projects.map((project) => {
           const visible = matches(project);
           const expanded = open === project.id;
           return (
@@ -173,6 +159,10 @@ export default function ProjectIndex({ art }) {
                           <div className="relative aspect-video w-full max-w-[520px] overflow-hidden">
                             <Image src={project.image} alt="" fill sizes="(min-width: 900px) 520px, 100vw" className="object-cover" />
                           </div>
+                        )}
+                        {/* Uploaded in the admin panel, already resized there. */}
+                        {!project.core && project.image && (
+                          <img src={project.image} alt="" loading="lazy" className="aspect-video w-full max-w-[520px] object-cover" />
                         )}
                       </div>
                     </div>

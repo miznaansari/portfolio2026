@@ -6,15 +6,17 @@ import StackWall from "@/components/site/StackWall";
 import Summary from "@/components/site/Summary";
 import Projects from "@/components/site/projects/Projects";
 import { projectsWithArt } from "@/lib/project-art";
+import { getSite } from "@/lib/site-content";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { home, jobs } = await getSite();
   return (
     <main>
-      <Hero />
+      <Hero firstProject={home[0]?.id} />
       <Summary />
-      <Projects art={projectsWithArt()} portraits={projectsWithArt("portrait")} />
-      <Experience />
-      <StackWall />
+      <Projects projects={home} art={projectsWithArt()} portraits={projectsWithArt("portrait")} />
+      <Experience jobs={jobs} />
+      <StackWall projects={home} />
       <Education />
       <Closing />
     </main>

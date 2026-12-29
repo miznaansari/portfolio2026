@@ -1,201 +1,147 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { usePathname, useRouter } from "next/navigation";
-import {
-  FolderKanban,
-  Briefcase,
-  Mail,
-  ExternalLink,
-  LogOut,
-  Menu,
-  X,
-  Shield,
-} from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { ArrowUpRight, Briefcase, ChevronDown, FolderKanban, Mail } from "lucide-react";
+import { SafeLink, useConsole } from "@/components/admin/Console";
+import PasswordDialog from "@/components/admin/PasswordDialog";
+import { send } from "@/components/admin/send";
+import { useUnread } from "@/components/admin/unread";
 
-export default function Navbar() {
+const LINKS = [
+  { name: "Messages", href: "/admin/contact", Icon: Mail },
+  { name: "Projects", href: "/admin/projects", Icon: FolderKanban },
+  { name: "Experience", href: "/admin/experience", Icon: Briefcase },
+];
+
+const ITEM = "flex min-h-[44px] cursor-pointer items-center gap-2 px-5 text-[15px] outline-none data-[highlighted]:bg-[#1f1c25]";
+
+export default function Navbar({ recent }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const navRef = useRef(null);
+  const { admin, mayLeave, say } = useConsole();
+  const [password, setPassword] = useState(false);
+  const unread = useUnread(recent).size;
+  // The editors put their save bar where the phone tabs sit.
+  const editing = /^\/admin\/(projects|experience)\/./.test(pathname);
 
-  // If on admin login page, don't show full navigation
-  const isLoginPage = pathname === "/admin";
-
-  const navItems = [
-    { name: "Projects", href: "/admin/projects", icon: FolderKanban },
-    { name: "Experience", href: "/admin/experience", icon: Briefcase },
-    { name: "Messages", href: "/admin/contact", icon: Mail },
-  ];
-
-  const handleLogout = async () => {
-    setLoggingOut(true);
+  const signOut = async () => {
+    if (!(await mayLeave())) return;
     try {
-      await fetch("/admin/api/auth/logout", { method: "POST" });
-      router.push("/admin");
-      router.refresh();
-    } catch {
-      router.push("/admin");
-    } finally {
-      setLoggingOut(false);
+      await send("auth/logout");
+      window.location.assign("/admin");
+    } catch (error) {
+      say(error.message, { bad: true });
     }
   };
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "auto";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    const updateNavbarHeight = () => {
-      const navHeight = navRef.current?.offsetHeight ?? 68;
-      document.documentElement.style.setProperty("--site-nav-h", `${navHeight}px`);
-    };
-
-    updateNavbarHeight();
-    window.addEventListener("resize", updateNavbarHeight);
-
-    return () => {
-      window.removeEventListener("resize", updateNavbarHeight);
-    };
-  }, []);
-
   return (
-    <header
-      ref={navRef}
-      data-site-navbar="true"
-      aria-label="Admin Navigation"
-      className="sticky top-0 left-0 w-full z-50 bg-white border-b border-gray-200"
-    >
-      <div className="max-w-7xl mx-auto h-16 sm:h-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand / Logo */}
-        <Link
-          href="/admin/projects"
-          className="flex items-center gap-3 group select-none"
-          onClick={() => setMenuOpen(false)}
-        >
-          <div className="w-10 h-10 rounded-lg bg-blue-600 text-white font-black flex items-center justify-center text-lg tracking-tight group-hover:scale-105 transition-transform duration-200">
-            MA
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-base sm:text-lg text-gray-900 leading-tight">
-                Mohd Mizna Ansari
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase bg-blue-100 text-blue-700">
-                <Shield className="w-3 h-3" /> Admin
-              </span>
-            </div>
-            <span className="text-xs text-gray-500 font-medium">
-              Portfolio Content Manager
-            </span>
-          </div>
-        </Link>
+    <>
+      <header className="gutter fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-6 border-b border-line bg-ink">
+        <SafeLink href="/admin/contact" className="flex min-w-0 items-baseline gap-2.5 text-[16px] font-bold tracking-[-0.03em]">
+          <span className="truncate">Mohd Mizna Ansari</span>
+          <span className="text-[14px] font-semibold tracking-normal text-violet-pale">Admin</span>
+        </SafeLink>
 
-        {/* Desktop Nav Links (Visible when logged in) */}
-        {!isLoginPage && (
-          <nav className="hidden md:flex items-center gap-2">
-            {navItems.map((item) => {
-              const active = pathname.startsWith(item.href);
-              const Icon = item.icon;
-
+        <div className="flex items-center gap-9">
+          <nav aria-label="Admin" className="hidden items-center gap-9 wide:flex">
+            {LINKS.map(({ name, href }) => {
+              const current = pathname.startsWith(href);
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
+                <SafeLink
+                  key={href}
+                  href={href}
+                  aria-current={current ? "page" : undefined}
                   className={clsx(
-                    "flex items-center gap-2 px-3.5 py-2 rounded-md text-sm font-semibold transition-all duration-200",
-                    active
-                      ? "bg-blue-50 text-blue-600 font-bold"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    "text-[15px] transition-colors",
+                    current ? "font-semibold text-violet-pale" : "text-soft hover:text-fg"
                   )}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.name}</span>
-                </Link>
+                  {name}
+                  {name === "Messages" && unread > 0 && <Count n={unread} className="ml-2" />}
+                </SafeLink>
               );
             })}
           </nav>
-        )}
 
-        {/* Right Action / Switch Site & Logout */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md border border-gray-200 text-gray-700 hover:bg-gray-100 text-xs sm:text-sm font-semibold transition-colors"
-          >
-            <span>View Site</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </Link>
-
-          {!isLoginPage && (
-            <button
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{loggingOut ? "Exiting..." : "Logout"}</span>
-            </button>
-          )}
-
-          {/* Mobile Menu Toggle */}
-          {!isLoginPage && (
-            <button
-              onClick={() => setMenuOpen((prev) => !prev)}
-              className="md:hidden p-2 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
-              aria-label="Toggle navigation menu"
-            >
-              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          )}
+          <DropdownMenu.Root modal={false}>
+            {/* A fixed id: the generated one differs between server and browser here. */}
+            <DropdownMenu.Trigger id="account-menu" className="btn-text">
+              {admin.canEdit ? "Account" : "Demo"}
+              <ChevronDown size={16} aria-hidden="true" />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                aria-labelledby="account-menu"
+                align="end"
+                sideOffset={6}
+                className="panel z-40 min-w-[250px] overflow-hidden pb-2"
+              >
+                <p className="break-all border-b border-line px-5 py-4 text-[14px] text-muted">{admin.email}</p>
+                <DropdownMenu.Item asChild className={clsx(ITEM, "mt-2")}>
+                  <a href="/" target="_blank" rel="noreferrer">
+                    Open the site <ArrowUpRight size={16} aria-hidden="true" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </DropdownMenu.Item>
+                {admin.canEdit && (
+                  <DropdownMenu.Item className={ITEM} onSelect={() => setPassword(true)}>
+                    Change password
+                  </DropdownMenu.Item>
+                )}
+                <DropdownMenu.Item className={ITEM} onSelect={signOut}>
+                  Sign out
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Menu */}
-      {menuOpen && !isLoginPage && (
-        <div className="md:hidden border-t border-gray-200 bg-white px-4 pt-3 pb-6 space-y-2">
-          {navItems.map((item) => {
-            const active = pathname.startsWith(item.href);
-            const Icon = item.icon;
-
+      {!editing && (
+        <nav
+          aria-label="Admin"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] wide:hidden"
+        >
+          {LINKS.map(({ name, href, Icon }) => {
+            const current = pathname.startsWith(href);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
+              <SafeLink
+                key={href}
+                href={href}
+                aria-current={current ? "page" : undefined}
                 className={clsx(
-                  "flex items-center gap-3 px-4 py-3 rounded-md text-base font-semibold transition-colors",
-                  active
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-700 hover:bg-gray-100"
+                  "flex h-16 flex-col items-center justify-center gap-1 text-[13px]",
+                  current ? "font-semibold text-violet-pale" : "text-soft"
                 )}
               >
-                <Icon className="w-5 h-5 text-gray-500" />
-                <span>{item.name}</span>
-              </Link>
+                <span className="relative">
+                  <Icon size={20} aria-hidden="true" />
+                  {name === "Messages" && unread > 0 && <Count n={unread} className="absolute -right-4 -top-1.5" />}
+                </span>
+                {name}
+              </SafeLink>
             );
           })}
-
-          <div className="pt-3 border-t border-gray-100">
-            <button
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="w-full h-11 rounded-md bg-rose-50 text-rose-700 font-semibold flex items-center justify-center gap-2 text-sm"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>{loggingOut ? "Exiting..." : "Logout of Admin"}</span>
-            </button>
-          </div>
-        </div>
+        </nav>
       )}
-    </header>
+
+      {password && <PasswordDialog onClose={() => setPassword(false)} />}
+    </>
+  );
+}
+
+function Count({ n, className }) {
+  return (
+    <span
+      className={clsx(
+        "inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-violet-deep px-1 text-[11px] font-bold text-white",
+        className
+      )}
+    >
+      {n}
+      <span className="sr-only"> new</span>
+    </span>
   );
 }

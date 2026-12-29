@@ -1,51 +1,113 @@
 @config "../../tailwind.config.js";
 @import "tailwindcss";
+@import "../theme.css";
 
-@layer base {
-  :root {
-    --background: #ffffff;
-    --foreground: #111827;
-    --primary: #3b82f6;
-    --secondary: #10b981;
-    --accent: #f59e0b;
-    --muted: #f3f4f6;
-    --border: #e5e7eb;
-    color-scheme: light;
+@layer components {
+  .gutter {
+    padding-inline: clamp(20px, 4.4vw, 64px);
   }
 
-  body {
-    background-color: #f9fafb;
-    color: #111827;
-    font-family: var(--font-outfit), system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
+  /* Quiet text button, for everything that is not the main action. */
+  .btn-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-soft);
+    white-space: nowrap;
+    transition: color 0.18s;
+  }
+  .btn-text:hover {
+    color: var(--color-violet-pale);
+  }
+  .btn-text:disabled,
+  .btn-violet:disabled {
+    opacity: 0.45;
+    pointer-events: none;
   }
 
-  ::selection {
-    background-color: #3b82f6;
-    color: #ffffff;
+  /* Square target around a lone icon. */
+  .btn-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    color: var(--color-soft);
+    transition: color 0.18s, background 0.18s;
+  }
+  .btn-icon:hover {
+    background: #1c1a21;
+    color: var(--color-fg);
+  }
+  .btn-icon[data-danger]:hover {
+    color: var(--color-alert);
+  }
+
+  /* Fields on the editors look like the site text they become. The line shows on hover
+     and focus, and stays while a field is empty. */
+  .inplace {
+    display: block;
+    width: 100%;
+    resize: none;
+    overflow: hidden;
+    field-sizing: content;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #332f3a;
+    border-radius: 0;
+    padding: 0 0 10px;
+    outline: none;
+    transition: border-color 0.18s;
+  }
+  .inplace::placeholder {
+    color: #68636f;
+  }
+  .inplace:hover {
+    border-bottom-color: #5d5866;
+  }
+  .inplace:focus {
+    border-bottom-color: var(--color-violet);
+    box-shadow: 0 1px 0 var(--color-violet);
+  }
+  .inplace[aria-invalid="true"] {
+    border-bottom-color: var(--color-alert);
+  }
+  select.inplace {
+    appearance: none;
+    padding-right: 28px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23918d9b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+      right 4px top 4px / 16px no-repeat;
+  }
+  select.inplace option {
+    background: #121214;
+  }
+
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+  }
+
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgb(6 6 7 / 0.72);
   }
 }
 
-/* Flat Design: Zero Artificial Depth */
-* {
-  box-shadow: none !important;
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
 }
 
-/* Custom Scrollbar for Admin */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f3f4f6;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }

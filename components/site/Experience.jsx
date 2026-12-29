@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import { experience } from "@/lib/portfolio-data";
 import { ScrollTrigger, gsap } from "../motion/gsap";
 import { core } from "../motion/core";
 import { useScene } from "../motion/useScene";
@@ -42,8 +41,7 @@ function build(el, { motion, wide }) {
   });
 }
 
-// Records added from the admin panel follow the two verified roles.
-export default function Experience({ extra = [], heading = "h2" }) {
+export default function Experience({ jobs, heading = "h2" }) {
   const root = useRef(null);
   useScene(root, build);
   const Heading = heading;
@@ -55,7 +53,7 @@ export default function Experience({ extra = [], heading = "h2" }) {
       </Heading>
 
       <ol className="mt-[12vh]">
-        {[...experience, ...extra].map((job, i) => (
+        {jobs.map((job, i) => (
           <li key={job.id} className={i ? "role relative wide:ml-[14vw]" : "role relative"}>
             {i > 0 && (
               <span

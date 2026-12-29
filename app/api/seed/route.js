@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { getAdmin } from "@/lib/admin-auth";
+import { refreshSite } from "@/lib/site-content";
 
 export async function GET() {
   return handleSeed();
@@ -10,17 +12,22 @@ export async function POST() {
   return handleSeed();
 }
 
+// Open only while the database has no admin yet. After that, an admin has to be signed in.
 async function handleSeed() {
   try {
+    if ((await prisma.admin.count({ where: { role: "admin" } })) > 0 && !(await getAdmin())?.canEdit) {
+      return NextResponse.json({ success: false, error: "Sign in to the admin panel first." }, { status: 401 });
+    }
+
     const hashedPassword = await bcrypt.hash("123123123", 10);
     const hashedGuestPassword = await bcrypt.hash("12345678", 10);
 
     // 1. Seed Main Admin: miznaansari@gmail.com
     const adminUser = await prisma.admin.upsert({
       where: { email: "miznaansari@gmail.com" },
+      // The password stays as it is: running this again must not reset it.
       update: {
         name: "Mohd Mizna Ansari",
-        password: hashedPassword,
         role: "admin",
         is_active: true,
       },
@@ -203,21 +210,21 @@ async function handleSeed() {
       },
     });
 
+    refreshSite();
+
     return NextResponse.json({
       success: true,
       message: "Database seeded successfully with 6 production projects and verified credentials!",
       admin: {
         email: adminUser.email,
         role: adminUser.role,
-        password: "●●●●●●●●● (123123123)",
       },
       guest: {
         email: guestUser.email,
         role: guestUser.role,
-        password: "●●●●●●●● (12345678)",
       },
       totalProjectsSeeded: seededProjects.length,
-      projectsSeeded,
+      projectsSeeded: seededProjects,
       experienceSeeded: [exp1.role, exp2.role],
     });
   } catch (error) {

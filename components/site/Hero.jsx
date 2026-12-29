@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
-import { profile, projects } from "@/lib/portfolio-data";
+import { profile } from "@/lib/portfolio-data";
 import { ScrollTrigger, gsap, hold, mix, scrollsNatively } from "../motion/gsap";
 import { core } from "../motion/core";
 import { useScene } from "../motion/useScene";
@@ -49,7 +49,7 @@ function build(el, { motion, wide }) {
     .to(q(".hero-foot"), { autoAlpha: 0, y: 40, duration: 0.22 }, 0);
 }
 
-export default function Hero() {
+export default function Hero({ firstProject }) {
   const root = useRef(null);
   useScene(root, build);
 
@@ -79,7 +79,7 @@ export default function Hero() {
             <p className="mt-3 text-[clamp(18px,1.7vw,24px)] font-light leading-snug text-soft">{profile.tagline}</p>
           </div>
           <div className="flex items-center gap-7">
-            <button type="button" onClick={() => goToChapter(projects[0].id)} className="btn-violet">
+            <button type="button" onClick={() => goToChapter(firstProject)} className="btn-violet">
               Explore projects <ArrowDown size={17} aria-hidden="true" />
             </button>
             <Link href="/contact" className="line-link text-[15px] font-semibold">

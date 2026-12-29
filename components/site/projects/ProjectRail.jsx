@@ -3,15 +3,14 @@
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
-import { projects } from "@/lib/portfolio-data";
 import { chapters, goToChapter } from "./chapters";
 
 const never = () => () => {};
 
-// Jump list for the six chapters. Thin bars under the navbar on phones,
+// Jump list for the chapters. Thin bars under the navbar on phones,
 // a column in the right margin on wide screens. It renders into the body because a
 // fixed element inside the smooth-scroll wrapper would move with the page.
-export default function ProjectRail() {
+export default function ProjectRail({ projects }) {
   const active = useSyncExternalStore(chapters.subscribe, chapters.getActive, () => null);
   const mounted = useSyncExternalStore(never, () => true, () => false);
   if (!mounted) return null;

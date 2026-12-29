@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { languages, projects, skills } from "@/lib/portfolio-data";
+import { languages, skills } from "@/lib/portfolio-data";
 import { ScrollTrigger, gsap } from "../motion/gsap";
 import { core } from "../motion/core";
 import { useScene } from "../motion/useScene";
@@ -87,9 +87,12 @@ function build(el, { motion }) {
   };
 }
 
-export default function StackWall() {
+const NUMBERS = ["", "one", "two", "three", "four", "five", "six"];
+
+export default function StackWall({ projects }) {
   const root = useRef(null);
   const [skill, setSkill] = useState(null);
+  const users = projects.filter((p) => skill?.uses.includes(p.id));
   useScene(root, build);
 
   const word = (item, copy) => {
@@ -119,7 +122,7 @@ export default function StackWall() {
       <div className="gutter flex flex-col gap-5 wide:flex-row wide:items-end wide:justify-between">
         <h2 className="text-[clamp(36px,5vw,80px)] font-extrabold leading-[0.98]">Skills &amp; technologies</h2>
         <p className="max-w-[24rem] text-[17px] leading-relaxed text-soft">
-          Pick any skill to see which of the six projects runs on it.
+          Pick any skill to see which of the {NUMBERS[projects.length]} projects runs on it.
         </p>
       </div>
 
@@ -143,13 +146,13 @@ export default function StackWall() {
       <div className="gutter mt-[7vh]">
         <p role="status" className="min-h-[1.6em] text-[17px] text-soft">
           {!skill && "Nothing picked yet."}
-          {skill && skill.uses.length > 0 && (
+          {users.length > 0 && (
             <>
               <span className="font-semibold text-violet-pale">{skill.name}</span> is used in{" "}
-              {skill.uses.length === 1 ? "one project" : `${skill.uses.length} projects`}.
+              {users.length === 1 ? "one project" : `${users.length} projects`}.
             </>
           )}
-          {skill && skill.uses.length === 0 && (
+          {skill && users.length === 0 && (
             <>
               <span className="font-semibold text-violet-pale">{skill.name}</span> is part of the toolkit, not one of the
               listed project stacks.
@@ -162,7 +165,7 @@ export default function StackWall() {
               key={p.id}
               className={clsx(
                 "transition-colors duration-300",
-                !skill ? "text-soft" : skill.uses.includes(p.id) ? "text-violet-pale" : "text-[#4f4a58]"
+                !skill ? "text-soft" : users.includes(p) ? "text-violet-pale" : "text-[#4f4a58]"
               )}
             >
               {p.title}

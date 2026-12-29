@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { projects } from "@/lib/portfolio-data";
 import AlienMailStage from "./AlienMailStage";
 import ChatStage from "./ChatStage";
 import EkmcStage from "./EkmcStage";
@@ -52,7 +51,18 @@ const SCENES = {
   },
 };
 
-export default function Projects({ art, portraits }) {
+// A project renamed in the admin panel still opens with its own name, in type that fits.
+function openingFor(project) {
+  const { opening } = SCENES[project.id];
+  const plain = (words) => words.join("").replace(/\s/g, "").toLowerCase();
+  if (plain([project.title]).startsWith(plain(opening))) return { opening };
+  const words = project.title.split(/\s+/);
+  const half = Math.ceil(words.length / 2);
+  const lines = [words.slice(0, half), words.slice(half)].map((part) => part.join(" ")).filter(Boolean);
+  return { opening: lines, openingSize: `min(17vw, ${Math.round(150 / Math.max(...lines.map((line) => line.length)))}vw)` };
+}
+
+export default function Projects({ projects, art, portraits }) {
   useEffect(() => () => chapters.setActive(null), []);
 
   return (
@@ -67,10 +77,11 @@ export default function Projects({ art, portraits }) {
             isFirst={i === 0}
             isLast={i === projects.length - 1}
             {...SCENES[project.id]}
+            {...openingFor(project)}
           />
         ))}
       </section>
-      <ProjectRail />
+      <ProjectRail projects={projects} />
     </>
   );
 }
