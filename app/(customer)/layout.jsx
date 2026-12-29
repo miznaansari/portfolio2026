@@ -1,19 +1,27 @@
-import { Outfit } from "next/font/google";
+import { JetBrains_Mono, Sora } from "next/font/google";
 import "./globals.css";
-import "../../node_modules/react-image-gallery/styles/image-gallery.css";
 import BNavbar from "./customer/components/Navbar/BNavbar";
 import NextTopLoader from "nextjs-toploader";
 import { requireUser } from "@/lib/requireUser";
 import ClarityInit from "@/lib/ClarityInit";
 import AiChatSpotlight from "@/components/AiChatSpotlight";
+import SmoothScroll from "@/components/motion/SmoothScroll";
+import CoreObject from "@/components/site/CoreObject";
+import CursorGlow from "@/components/site/CursorGlow";
+import Footer from "@/components/site/Footer";
 
 /* =========================
-   TYPOGRAPHY: OUTFIT
+   TYPOGRAPHY
+   latin-ext carries the rupee sign.
 ========================= */
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-  weight: ["300", "400", "500", "600", "700", "800"],
+const sora = Sora({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-sora",
+  display: "swap",
+});
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-jetbrains",
   display: "swap",
 });
 
@@ -72,7 +80,8 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#3b82f6",
+  themeColor: "#0a0a0a",
+  colorScheme: "dark",
 };
 
 /* =========================
@@ -82,21 +91,18 @@ export default async function RootLayout({ children }) {
   await requireUser();
 
   return (
-    <html lang="en" className="light" suppressHydrationWarning>
-      <body
-        className={`
-          bg-white text-gray-900 min-h-screen antialiased selection:bg-blue-600 selection:text-white
-          ${outfit.className}
-          ${outfit.variable}
-        `}
-      >
-        <NextTopLoader color="#3b82f6" showSpinner={false} height={3} />
+    <html lang="en" className={`dark ${sora.variable} ${jetbrains.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-ink text-fg antialiased">
+        <NextTopLoader color="#a855f7" showSpinner={false} height={2} shadow={false} />
+        <CoreObject />
+        <CursorGlow />
         <BNavbar />
         <ClarityInit />
 
-        <div className="relative w-full min-h-screen">
+        <SmoothScroll>
           {children}
-        </div>
+          <Footer />
+        </SmoothScroll>
 
         {/* Global Spotlight AI Assistant */}
         <AiChatSpotlight />

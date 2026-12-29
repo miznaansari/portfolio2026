@@ -1,11 +1,11 @@
 {
-  "name": "Samad Agency",
-  "short_name": "Samad Agency",
+  "name": "Mohd Mizna Ansari",
+  "short_name": "Mizna",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "/icons/android-chrome-192x192.png",

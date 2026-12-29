@@ -55,9 +55,9 @@ async function handleSeed() {
     const projectsData = [
       {
         slug: "e-passbook",
-        title: "E-Passbook",
-        description: "Developed a digital passbook management system using Next.js and Prisma. Implemented database integration and transaction management with a responsive user interface for managing passbook-related information.",
-        shortDesc: "Digital Passbook Management System with transaction tracking",
+        title: "MonthlyMoney",
+        description: "AI money assistant that groups every rupee by merchant, compares salary cycles and reads receipts. Built with Next.js and Prisma, with transaction management and a responsive user interface.",
+        shortDesc: "AI money assistant that shows where your salary goes",
         category: "Full Stack / FinTech",
         thumbnail: "https://pub-98fe977e51154a5898d8174dbd4551f5.r2.dev/epassbook.png",
         techStack: ["Next.js", "Prisma", "MySQL", "Tailwind CSS"],

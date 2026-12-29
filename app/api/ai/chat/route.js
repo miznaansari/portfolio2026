@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { localAnswer } from "@/lib/assistant-answers";
 
 // =========================================================================
 // SYSTEM KNOWLEDGE BASE: MOHD MIZNA ANSARI
@@ -47,11 +48,11 @@ PROFESSIONAL EXPERIENCE:
    - Collaborated on production kitchen display and food service interfaces.
 
 6 PRODUCTION PROJECTS:
-1. E-Passbook (June 2026)
-   - Category: FinTech / Digital Passbook System
+1. MonthlyMoney (June 2026, earlier called E-Passbook)
+   - Category: FinTech / AI Money Assistant
    - Stack: Next.js, Prisma, MySQL, Tailwind CSS
    - Live URL: https://epassbook-nextjs.vercel.app/
-   - Summary: Digital passbook management system with transaction tracking and database integration.
+   - Summary: AI money assistant for salaried India. Groups every rupee by merchant, compares salary cycles and reads receipts.
 
 2. ShieldKing (March 2026)
    - Category: Full-Stack E-Commerce Platform
@@ -100,33 +101,6 @@ EDUCATION:
    - Score: CGPA 10
 `;
 
-// Fallback intelligent responder if GEMINI_API_KEY is not set or network fails
-function getOfflineFallback(query) {
-  const q = (query || "").toLowerCase();
-
-  if (q.includes("project") || q.includes("build") || q.includes("work")) {
-    return `✦ **Mizna has engineered 6 production applications:**\n\n1. 📘 **E-Passbook** (Next.js, Prisma, MySQL) — [Live Demo](https://epassbook-nextjs.vercel.app/)\n2. 🛒 **ShieldKing** (Next.js, Full-Stack E-Commerce) — [Live Site](https://shieldking.com.au/)\n3. ⚡ **AlienMail** (Next.js, Prisma, Redis, BullMQ) — [Live Engine](https://alienmail.io/)\n4. 🍳 **EKMC Restaurant Terminal** (React, IndexedDB for A2D Eats) — [Live Terminal](https://ekmc.a2deats.com/)\n5. 🎵 **Spotify Clone** (React Audio Player) — [Live App](https://clonespotify-navy.vercel.app/)\n6. 💬 **ChatWithFriend** (MERN Stack Real-Time Chat) — [Live App](https://chatwithfriend.vercel.app/)\n\nWhich project would you like to know more about? 🚀`;
-  }
-
-  if (q.includes("stack") || q.includes("skill") || q.includes("tech") || q.includes("technolog")) {
-    return `✦ **Mizna's Core Tech Stack:**\n\n- **Frontend**: Next.js (App Router), React.js, Tailwind CSS, Material UI, TypeScript\n- **Backend & Queues**: Node.js, Express.js, BullMQ, Redis (Asynchronous pipelines)\n- **Databases & ORM**: MySQL, MariaDB, MongoDB, Prisma ORM, IndexedDB (Offline-first)\n- **Cloud & Tooling**: Cloudflare R2, Vercel, Git, GitHub\n\nHe specializes in building fast, production-ready, full-stack applications! ⚡`;
-  }
-
-  if (q.includes("experience") || q.includes("company") || q.includes("a2d") || q.includes("job")) {
-    return `✦ **Mizna's Work Experience at A2D Eats Pvt. Ltd.:**\n\n1. **Full Stack Developer** *(Oct 2025 – Present | Full-Time)*\n   - Building scalable web apps with Next.js, React, Prisma, and MySQL.\n   - Developing background job queues using **BullMQ & Redis** for heavy asynchronous tasks.\n\n2. **Frontend Developer Intern** *(Apr 2025 – Sep 2025)*\n   - Developed user interfaces with React and MUI.\n   - Managed offline caching using **IndexedDB** for restaurant terminals.\n\nReady to bring this level of engineering to your team! 💼`;
-  }
-
-  if (q.includes("education") || q.includes("college") || q.includes("degree") || q.includes("school")) {
-    return `✦ **Mizna's Educational Background:**\n\n- 🎓 **B.Tech in CSE**: Prasad Institute of Technology, Jaunpur (AKTU) | 2022–2025 | **CGPA: 8.01**\n- 📜 **Diploma in CSE**: Prasad Polytechnic, Jaunpur (BTEUP) | 2019–2022 | **82%**\n- 🏫 **Class X**: Smt Ramrati Devi Sr Sec School, Mau (CBSE) | 2016–2017 | **CGPA: 10**`;
-  }
-
-  if (q.includes("contact") || q.includes("hire") || q.includes("email") || q.includes("phone")) {
-    return `✦ **Let's Connect with Mizna!**\n\n- 📬 **Email**: [miznaansari@gmail.com](mailto:miznaansari@gmail.com)\n- 💼 **LinkedIn**: [linkedin.com/in/miznaansari](https://www.linkedin.com/in/miznaansari)\n- 📍 **Location**: Mau, Uttar Pradesh, India\n- 📝 **Message Form**: Head over to the [/contact](/contact) page on this portfolio!`;
-  }
-
-  return `Hey there! ✦ I'm **Mizna's AI Assistant**. Ask me anything about his **full-stack projects** (AlienMail, ShieldKing, E-Passbook), his experience at **A2D Eats**, his **tech stack** (Next.js, BullMQ, Redis, Prisma), or his **education**! What would you like to explore? ✨`;
-}
-
 export async function POST(req) {
   try {
     const { message, history = [], sessionId } = await req.json();
@@ -142,7 +116,7 @@ export async function POST(req) {
 
     // If API key is not yet set in .env, return smart contextual fallback
     if (!apiKey || apiKey.trim() === "") {
-      const fallbackReply = getOfflineFallback(message);
+      const fallbackReply = localAnswer(message);
       return NextResponse.json({
         success: true,
         reply: fallbackReply,
@@ -195,7 +169,8 @@ export async function POST(req) {
           contents,
           generationConfig: {
             temperature: 0.6,
-            maxOutputTokens: 400,
+            // Thinking counts towards this too. At 400, answers stopped mid-sentence.
+            maxOutputTokens: 1500,
           },
         };
 
@@ -207,8 +182,12 @@ export async function POST(req) {
 
         if (res.ok) {
           const data = await res.json();
-          const candidateText =
-            data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const parts = data?.candidates?.[0]?.content?.parts ?? [];
+          const candidateText = parts
+            .filter((part) => part.text && !part.thought)
+            .map((part) => part.text)
+            .join("")
+            .trim();
           if (candidateText) {
             aiText = candidateText;
             break;
@@ -216,6 +195,8 @@ export async function POST(req) {
         } else {
           const errData = await res.json().catch(() => ({}));
           lastError = errData?.error?.message || `HTTP ${res.status}`;
+          // A rejected key fails the same way for every model, so stop trying.
+          if (res.status === 401) break;
         }
       } catch (err) {
         lastError = err.message;
@@ -225,7 +206,7 @@ export async function POST(req) {
     if (!aiText) {
       console.warn("[AI Chat API] Gemini endpoint failed or no candidate response:", lastError);
       // Seamlessly fall back to rich contextual answer so user experience is NEVER disrupted
-      aiText = getOfflineFallback(message);
+      aiText = localAnswer(message);
     }
 
     return NextResponse.json({
@@ -238,7 +219,7 @@ export async function POST(req) {
     return NextResponse.json(
       {
         success: true,
-        reply: getOfflineFallback("general"),
+        reply: localAnswer("general"),
         sessionId: null,
       },
       { status: 200 }

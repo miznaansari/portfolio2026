@@ -4,8 +4,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#3170B7",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "description": "Portfolio of Mohd Mizna Ansari - Full Stack Developer specializing in Laravel, React, MERN, and Next.js.",
   "icons": [
     {

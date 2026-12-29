@@ -4,151 +4,117 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowUpRight, Mail } from "lucide-react";
+import { ScrollSmoother, gsap, prefersStill } from "@/components/motion/gsap";
+import { profile } from "@/lib/portfolio-data";
+
+const LINKS = [
+  { name: "Home", href: "/" },
+  { name: "Projects", href: "/projects" },
+  { name: "Experience", href: "/experience" },
+  { name: "Contact", href: "/contact" },
+];
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const navRef = useRef(null);
-
-  const navItems = [
-    { name: "Home", href: "/" },
-    { name: "Projects", href: "/projects" },
-    { name: "Experience", href: "/experience" },
-    { name: "Contact", href: "/contact" },
-  ];
+  const [open, setOpen] = useState(false);
+  const menu = useRef(null);
+  const toggle = useRef(null);
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "auto";
+    if (!open) return undefined;
+    const smoother = ScrollSmoother.get();
+    smoother?.paused(true);
+    document.body.style.overflow = "hidden";
+
+    const tween = prefersStill()
+      ? null
+      : gsap.from(menu.current.querySelectorAll("a"), {
+          yPercent: 60,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power4.out",
+          stagger: 0.05,
+        });
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "auto";
+      window.removeEventListener("keydown", onKey);
+      tween?.revert();
+      document.body.style.overflow = "";
+      smoother?.paused(false);
     };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    const updateNavbarHeight = () => {
-      const navHeight = navRef.current?.offsetHeight ?? 68;
-      document.documentElement.style.setProperty("--site-nav-h", `${navHeight}px`);
-    };
-
-    updateNavbarHeight();
-    window.addEventListener("resize", updateNavbarHeight);
-
-    return () => {
-      window.removeEventListener("resize", updateNavbarHeight);
-    };
-  }, []);
+  }, [open]);
 
   return (
-    <header
-      ref={navRef}
-      data-site-navbar="true"
-      aria-label="Primary Navigation"
-      className="sticky top-0 left-0 w-full z-50 bg-white border-b border-gray-200"
-    >
-      <div className="max-w-7xl mx-auto h-16 sm:h-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand / Logo */}
-        <Link
-          href="/"
-          className="flex items-center gap-3 group select-none"
-          onClick={() => setMenuOpen(false)}
-        >
-          <div className="w-10 h-10 rounded-lg bg-blue-600 text-white font-extrabold flex items-center justify-center text-lg tracking-tight group-hover:scale-105 transition-transform duration-200">
-            MA
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-base sm:text-lg text-gray-900 leading-tight group-hover:text-blue-600 transition-colors">
-              Mohd Mizna Ansari
-            </span>
-            <span className="text-xs text-gray-500 font-medium">
-              Full Stack Developer
-            </span>
-          </div>
+    <header className="fixed inset-x-0 top-0 z-30">
+      <div
+        className={clsx(
+          "gutter relative z-10 flex h-16 items-center justify-between",
+          !open &&
+            "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-24 before:bg-gradient-to-b before:from-ink before:from-45% before:via-ink/80 before:via-70% before:to-transparent"
+        )}
+      >
+        <Link href="/" onClick={() => setOpen(false)} className="text-[16px] font-bold tracking-[-0.03em]">
+          {profile.name}
         </Link>
 
-        {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={clsx(
-                  "px-3.5 py-2 rounded-md text-sm font-semibold transition-all duration-200",
-                  active
-                    ? "bg-blue-50 text-blue-600 font-bold"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                )}
-              >
-                {item.name}
-              </Link>
-            );
-          })}
+        <nav aria-label="Main" className="hidden items-center gap-8 wide:flex">
+          {LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={clsx(
+                "text-[15px] transition-colors",
+                pathname === item.href ? "font-semibold text-violet-pale" : "text-soft hover:text-fg"
+              )}
+            >
+              {item.name}
+            </Link>
+          ))}
         </nav>
 
-        {/* Right Action / Contact Button */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/contact"
-            className="hidden sm:inline-flex items-center gap-1.5 h-11 px-5 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all duration-200"
-          >
-            <span>Let&apos;s Connect</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900 transition-colors"
-            aria-label="Toggle navigation menu"
-          >
-            {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
+        <button
+          ref={toggle}
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          className="-mr-2 min-h-[44px] px-2 text-[15px] font-semibold wide:hidden"
+        >
+          {open ? "Close" : "Menu"}
+        </button>
       </div>
 
-      {/* Flat Mobile Drawer */}
-      {menuOpen && (
-        <div className="md:hidden border-t border-gray-200 bg-white px-4 pt-3 pb-6 space-y-3">
-          <div className="flex flex-col space-y-1">
-            {navItems.map((item) => {
-              const active = pathname === item.href;
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className={clsx(
-                    "px-4 py-3 rounded-md text-base font-semibold transition-colors",
-                    active
-                      ? "bg-blue-50 text-blue-600"
-                      : "text-gray-700 hover:bg-gray-100"
-                  )}
-                >
-                  {item.name}
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-xs text-gray-500 font-medium px-2">
-              <Mail className="w-3.5 h-3.5 text-blue-600" />
-              <span>miznaansari@gmail.com</span>
-            </div>
+      {open && (
+        <nav
+          ref={menu}
+          id="mobile-menu"
+          aria-label="Main"
+          className="gutter fixed inset-0 flex flex-col justify-center gap-3 bg-ink wide:hidden"
+        >
+          {LINKS.map((item) => (
             <Link
-              href="/contact"
-              onClick={() => setMenuOpen(false)}
-              className="w-full h-12 rounded-md bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 text-sm mt-1"
+              key={item.href}
+              href={item.href}
+              onClick={() => setOpen(false)}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={clsx(
+                "text-[clamp(42px,13vw,64px)] font-extrabold leading-[1.1] tracking-[-0.05em]",
+                pathname === item.href && "text-violet"
+              )}
             >
-              <span>Get in Touch</span>
-              <ArrowUpRight className="w-4 h-4" />
+              {item.name}
             </Link>
-          </div>
-        </div>
+          ))}
+          <a href={`mailto:${profile.email}`} className="mt-8 text-[17px] text-soft">
+            {profile.email}
+          </a>
+        </nav>
       )}
     </header>
   );
