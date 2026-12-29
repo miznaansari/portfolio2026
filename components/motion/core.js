@@ -20,8 +20,7 @@ export const CORE_REST = {
 // Position and scale that put the object at a point on screen with a given radius, all in
 // pixels. Tall, spiky and lumpy shapes reach past their radius, so they start smaller.
 export function fitCore(x, y, radius, { amp = 0, spike = 0, split = 0, squash = 1 }) {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  const { width, height } = core.stage;
   const reach = 1 + spike * 0.75 + split * 0.12 + Math.max(0, squash - 1) * 0.9 + Math.max(0, amp - 0.16) * 1.2;
   // CoreObject shrinks it on portrait screens; undo that here.
   const shrink = Math.min(1, 0.45 + (width / height) * 0.5);
@@ -32,8 +31,17 @@ const target = { ...CORE_REST };
 let covered = false;
 let held = null;
 let ripple = 0;
+let stage = null;
 
 export const core = {
+  // The screen the object is placed on. Its height leaves out the phone's address bar, so
+  // it stays the same while the bar slides in and out.
+  get stage() {
+    return stage ?? { width: window.innerWidth, height: window.innerHeight };
+  },
+  set stage(size) {
+    stage = size;
+  },
   // What the object is easing towards right now.
   get target() {
     return held ?? target;

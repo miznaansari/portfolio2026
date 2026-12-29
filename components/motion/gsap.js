@@ -30,6 +30,20 @@ export function seeded(seed) {
 
 export const prefersStill = () => window.matchMedia(MEDIA.still).matches;
 
+// Phones and tablets scroll on their own thread, ahead of any script. Moving the page from
+// JavaScript there makes it shake under the finger, so the browser does all the scrolling.
+export const scrollsNatively = () => ScrollTrigger.isTouch === 1;
+
+// ScrollTrigger settings that hold `screen` still while its `.pin-track` scrolls past, for
+// `--hold` screen heights. On touch screens CSS does the holding (see globals.css).
+export function hold(track, screen) {
+  if (scrollsNatively()) {
+    return { trigger: track, start: "top top", end: () => `+=${track.offsetHeight - screen.offsetHeight}` };
+  }
+  const screens = () => parseFloat(getComputedStyle(track).getPropertyValue("--hold"));
+  return { trigger: screen, start: "top top", end: () => `+=${window.innerHeight * screens()}`, pin: true };
+}
+
 export function scrollToY(y, animate = true) {
   const smoother = ScrollSmoother.get();
   if (smoother) smoother.scrollTo(y, animate);

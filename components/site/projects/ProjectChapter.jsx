@@ -3,7 +3,7 @@
 import { getImageProps } from "next/image";
 import { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { MEDIA, ScrollTrigger, clamp01, gsap, mix, smooth } from "../../motion/gsap";
+import { MEDIA, ScrollTrigger, clamp01, gsap, hold, mix, scrollsNatively, smooth } from "../../motion/gsap";
 import { core, fitCore } from "../../motion/core";
 import { SCENE_FROM, SCENE_TO, chapters, seekScene } from "./chapters";
 
@@ -96,7 +96,7 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
           const title = q(".chapter-head > p")[0];
           const top = title.offsetTop + title.offsetHeight;
           const room = q(".chapter-body")[0].offsetTop - top;
-          const height = window.innerHeight;
+          const { height } = core.stage;
           const radius = Math.min((DOCKS[layout].scale * height) / 4, room * 0.4);
           dock = { ...DOCKS[layout], y: 1 - ((top + room / 2) / height) * 2, scale: (radius * 4) / height, opacity: room < 80 ? 0 : 1 };
           return;
@@ -139,13 +139,18 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
-          trigger: pin,
-          start: "top top",
-          end: () => `+=${window.innerHeight * (wide ? 3 : 3.3)}`,
-          pin: true,
+          ...hold(el, pin),
           scrub: true,
           invalidateOnRefresh: true,
-          onRefresh: measure,
+          onRefresh: ({ animation }) => {
+            measure();
+            // A refresh clears the starting states, so text would show before its turn. Going
+            // to the end and back sets them again. ScrollTrigger does this itself when it pins.
+            if (animation && scrollsNatively()) {
+              const now = animation.progress();
+              animation.progress(1, true).progress(now, true);
+            }
+          },
           onToggle: ({ isActive }) => {
             if (isActive) chapters.setActive(project.id);
             else core.cover(false);
@@ -200,7 +205,7 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
   const seek = (p, animate) => seekScene(project.id, p, animate);
 
   return (
-    <article ref={root} id={project.id} aria-labelledby={`${project.id}-title`}>
+    <article ref={root} id={project.id} className="chapter pin-track" aria-labelledby={`${project.id}-title`}>
       <div className="chapter-pin">
         <div className="chapter-grid gutter" data-layout={layout}>
           <header className="chapter-head">
@@ -247,7 +252,7 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
 
         <div aria-hidden="true" className="chapter-open pointer-events-none absolute inset-0 z-10 motion-reduce:hidden">
           {hasArt && <Art src={project.image} portrait={hasPortrait && project.portrait} strips={strips} />}
-          <div className="gutter absolute inset-0 flex flex-col justify-center text-[clamp(64px,17vw,290px)] font-extrabold leading-[0.86] tracking-[-0.055em]">
+          <div className="chapter-screen gutter absolute inset-x-0 top-0 flex flex-col justify-center text-[clamp(64px,17vw,290px)] font-extrabold leading-[0.86] tracking-[-0.055em]">
             {opening.map((line, i) => (
               <span key={line} className={i % 2 ? "open-line block text-right" : "open-line block"}>
                 {line}

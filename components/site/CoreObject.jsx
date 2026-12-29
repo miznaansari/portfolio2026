@@ -153,7 +153,7 @@ function sphere(rows, columns) {
   return { points: new Float32Array(points), faces: new Uint16Array(faces) };
 }
 
-function start(canvas) {
+function start(canvas, screen) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) throw new Error("WebGL is not available");
 
@@ -188,13 +188,23 @@ function start(canvas) {
   const turn = { x: 0, y: 0, tx: 0, ty: 0 };
   let aspect = 1;
   let blank = false;
+  // On phones the canvas also covers the space behind the address bar, but the object is
+  // placed on the part that is always visible. `part` is that part's share of the height.
+  let part = 1;
 
   const resize = () => {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.round(canvas.clientWidth * ratio);
-    canvas.height = Math.round(canvas.clientHeight * ratio);
-    aspect = canvas.width / Math.max(1, canvas.height);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    const width = Math.round(canvas.clientWidth * ratio);
+    const height = Math.round(canvas.clientHeight * ratio);
+    core.stage = { width: canvas.clientWidth, height: screen.offsetHeight };
+    part = screen.offsetHeight / Math.max(1, canvas.clientHeight);
+    // Setting the size wipes the canvas, and phones report a resize whenever the bar moves.
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    aspect = width / Math.max(1, height);
+    gl.viewport(0, 0, width, height);
   };
   const point = (e) => {
     turn.tx = (e.clientX / window.innerWidth - 0.5) * 1.5;
@@ -230,8 +240,8 @@ function start(canvas) {
     gl.uniform1f(u.Opacity, now.opacity);
     gl.uniform1f(u.Aspect, aspect);
     // On a portrait screen the width is the limit, so shrink to fit it.
-    gl.uniform1f(u.Scale, now.scale * Math.min(1, 0.45 + aspect * 0.5));
-    gl.uniform2f(u.Offset, now.x, now.y);
+    gl.uniform1f(u.Scale, now.scale * Math.min(1, 0.45 + (aspect / part) * 0.5) * part);
+    gl.uniform2f(u.Offset, now.x, 1 - (1 - now.y) * part);
     gl.uniform2f(u.Turn, turn.x, turn.y);
     gl.drawElements(gl.TRIANGLES, mesh.faces.length, gl.UNSIGNED_SHORT, 0);
   };
@@ -250,6 +260,7 @@ function start(canvas) {
 
 export default function CoreObject() {
   const canvas = useRef(null);
+  const screen = useRef(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -258,7 +269,7 @@ export default function CoreObject() {
     let frame = 0;
     const run = () => {
       try {
-        stop = start(el);
+        stop = start(el, screen.current);
       } catch (error) {
         console.warn("[CoreObject] showing the plain CSS version instead:", error.message);
         frame = requestAnimationFrame(() => setFailed(true));
@@ -282,7 +293,8 @@ export default function CoreObject() {
   }, []);
 
   return (
-    <div aria-hidden="true" className="core-layer pointer-events-none fixed inset-0 z-0">
+    <div aria-hidden="true" className="core-layer pointer-events-none fixed inset-x-0 top-0 z-0 h-lvh">
+      <span ref={screen} className="absolute h-svh" />
       {failed ? (
         <div className="core-plain absolute left-1/2 top-1/2 h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_38%_22%,#efe6ff_0%,#7a3bd0_9%,#1a1024_34%,#0a0a0a_70%)]" />
       ) : (

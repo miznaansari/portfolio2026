@@ -146,17 +146,44 @@ main {
   animation-delay: var(--d, 0s);
 }
 
+/* ---------- Screens that stay put while the page scrolls ---------- */
+/* A track is one screen plus `--hold` more screen heights to scroll through. With a mouse
+   ScrollTrigger pins the screen. On touch screens it is sticky, so the browser holds it
+   and it can't shake under the finger. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll="native"] .pin-track::after {
+    content: "";
+    display: block;
+    height: calc(var(--hold) * 100svh);
+  }
+  [data-scroll="native"] .pin-track > :first-child {
+    position: sticky;
+    top: 0;
+  }
+}
+
 /* ---------- Project chapters ---------- */
+/* The art reaches behind the phone's address bar (lvh). Everything else keeps to the part
+   that is always visible (svh). */
+.chapter {
+  --hold: 3.3;
+  --least: 440px;
+}
 .chapter-pin {
   position: relative;
-  height: 100svh;
-  min-height: 440px;
+  height: 100lvh;
+  min-height: var(--least);
   overflow: hidden;
+}
+.chapter-screen,
+.chapter-grid {
+  height: 100svh;
+  min-height: var(--least);
 }
 
 .chapter-grid {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
   display: grid;
   gap: 14px;
   padding-block: 92px 84px;
@@ -201,8 +228,9 @@ main {
 }
 
 @media (min-width: 900px) {
-  .chapter-pin {
-    min-height: 600px;
+  .chapter {
+    --hold: 3;
+    --least: 600px;
   }
   .chapter-grid {
     padding-block: 104px 56px;
@@ -359,6 +387,7 @@ select.field option {
   }
   .chapter-grid {
     position: relative;
+    height: auto;
     min-height: 100svh;
   }
   .chapter-stage {

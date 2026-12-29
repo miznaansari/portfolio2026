@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
 import { profile, projects } from "@/lib/portfolio-data";
-import { gsap, mix } from "../motion/gsap";
+import { gsap, hold, mix } from "../motion/gsap";
 import { core } from "../motion/core";
 import { useScene } from "../motion/useScene";
 import { goToChapter } from "./projects/chapters";
@@ -26,10 +26,7 @@ function build(el, { motion, wide }) {
     .timeline({
       defaults: { ease: "none" },
       scrollTrigger: {
-        trigger: el,
-        start: "top top",
-        end: () => `+=${window.innerHeight * 1.1}`,
-        pin: true,
+        ...hold(el.closest(".pin-track"), el),
         scrub: true,
         onUpdate: (self) => dive(self.progress),
         onEnterBack: () => core.reset(),
@@ -46,38 +43,40 @@ export default function Hero() {
   useScene(root, build);
 
   return (
-    <section ref={root} className="gutter relative flex h-svh min-h-[480px] flex-col justify-between pb-[104px] pt-24 wide:min-h-[600px] wide:pb-12 wide:pt-28">
-      <h1 className="flex flex-1 flex-col justify-center text-[clamp(54px,14.6vw,230px)] font-extrabold leading-[0.9]">
-        <span className="hero-line block overflow-visible">
-          <span className="hero-first unclip block">Mohd Mizna</span>
-        </span>
-        <span className="hero-line block text-right">
-          <span className="hero-last unclip block" style={{ "--d": "0.1s" }}>
-            Ansari
+    <div className="pin-track [--hold:1.1]">
+      <section ref={root} className="gutter relative flex h-svh min-h-[480px] flex-col justify-between pb-[104px] pt-24 wide:min-h-[600px] wide:pb-12 wide:pt-28">
+        <h1 className="flex flex-1 flex-col justify-center text-[clamp(54px,14.6vw,230px)] font-extrabold leading-[0.9]">
+          <span className="hero-line block overflow-visible">
+            <span className="hero-first unclip block">Mohd Mizna</span>
           </span>
-        </span>
-      </h1>
-
-      <div className="hero-foot flex flex-col gap-6 wide:flex-row wide:items-end wide:justify-between wide:pr-[150px]">
-        <div className="max-w-[34rem]">
-          <p className="flex items-center gap-3 text-[15px] font-semibold">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inset-0 rounded-full bg-violet motion-safe:animate-ping" />
-              <span className="h-2 w-2 rounded-full bg-violet" />
+          <span className="hero-line block text-right">
+            <span className="hero-last unclip block" style={{ "--d": "0.1s" }}>
+              Ansari
             </span>
-            {profile.role}, available for opportunities
-          </p>
-          <p className="mt-3 text-[clamp(18px,1.7vw,24px)] font-light leading-snug text-soft">{profile.tagline}</p>
+          </span>
+        </h1>
+
+        <div className="hero-foot flex flex-col gap-6 wide:flex-row wide:items-end wide:justify-between wide:pr-[150px]">
+          <div className="max-w-[34rem]">
+            <p className="flex items-center gap-3 text-[15px] font-semibold">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inset-0 rounded-full bg-violet motion-safe:animate-ping" />
+                <span className="h-2 w-2 rounded-full bg-violet" />
+              </span>
+              {profile.role}, available for opportunities
+            </p>
+            <p className="mt-3 text-[clamp(18px,1.7vw,24px)] font-light leading-snug text-soft">{profile.tagline}</p>
+          </div>
+          <div className="flex items-center gap-7">
+            <button type="button" onClick={() => goToChapter(projects[0].id)} className="btn-violet">
+              Explore projects <ArrowDown size={17} aria-hidden="true" />
+            </button>
+            <Link href="/contact" className="line-link text-[15px] font-semibold">
+              Let&apos;s connect
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-7">
-          <button type="button" onClick={() => goToChapter(projects[0].id)} className="btn-violet">
-            Explore projects <ArrowDown size={17} aria-hidden="true" />
-          </button>
-          <Link href="/contact" className="line-link text-[15px] font-semibold">
-            Let&apos;s connect
-          </Link>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

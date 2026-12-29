@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
-import { ScrollSmoother, ScrollTrigger, prefersStill } from "./gsap";
+import { ScrollSmoother, ScrollTrigger, prefersStill, scrollsNatively } from "./gsap";
 
 // Sits before the page in the tree, so its effects run first: the smoother has to
 // exist before any page creates a ScrollTrigger.
@@ -10,6 +10,18 @@ function Boot() {
   const pathname = usePathname();
 
   useLayoutEffect(() => {
+    if (scrollsNatively()) {
+      const page = document.documentElement;
+      page.dataset.scroll = "native";
+      // The smoother normally notices when the page gets longer or shorter. This waits for
+      // the finger to stop before measuring again.
+      const watch = new ResizeObserver(() => ScrollTrigger.refresh(true));
+      watch.observe(document.getElementById("smooth-content"));
+      return () => {
+        watch.disconnect();
+        delete page.dataset.scroll;
+      };
+    }
     if (prefersStill()) return undefined;
     const smoother = ScrollSmoother.create({
       wrapper: "#smooth-wrapper",
