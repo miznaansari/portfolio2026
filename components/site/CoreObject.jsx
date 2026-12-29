@@ -130,9 +130,6 @@ function compile(gl, type, source) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    throw new Error(gl.getShaderInfoLog(shader) || "Shader failed to compile");
-  }
   return shader;
 }
 
@@ -153,7 +150,13 @@ function sphere(rows, columns) {
   return { points: new Float32Array(points), faces: new Uint16Array(faces) };
 }
 
-function start(canvas, screen) {
+const measure = (canvas, screen) => {
+  core.stage = { width: canvas.clientWidth, height: screen.offsetHeight };
+};
+
+// Asking for the result right after compiling stops the whole page until the graphics chip
+// is done, which a phone feels as a stuck first scroll. So let it finish, then draw.
+function start(canvas, screen, onError) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) throw new Error("WebGL is not available");
 
@@ -161,8 +164,34 @@ function start(canvas, screen) {
   gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX));
   gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT));
   gl.linkProgram(program);
+
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  let patience = parallel ? 0 : 6;
+  let stop = null;
+  let timer = 0;
+  const check = () => {
+    if (gl.isContextLost()) return;
+    const pending = parallel ? gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === false : patience-- > 0;
+    if (pending) {
+      timer = setTimeout(check, 50);
+      return;
+    }
+    try {
+      stop = run(gl, program, canvas, screen);
+    } catch (error) {
+      onError(error);
+    }
+  };
+  timer = setTimeout(check, 0);
+  return () => {
+    clearTimeout(timer);
+    stop?.();
+  };
+}
+
+function run(gl, program, canvas, screen) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(program) || "Program failed to link");
+    throw new Error(gl.getProgramInfoLog(program) || "The shaders failed to compile");
   }
   gl.useProgram(program);
 
@@ -184,19 +213,22 @@ function start(canvas, screen) {
   );
 
   const still = prefersStill();
-  const now = { ...core.target };
+  // It fades in once it is ready.
+  const now = { ...core.target, opacity: still ? core.target.opacity : 0 };
   const turn = { x: 0, y: 0, tx: 0, ty: 0 };
   let aspect = 1;
   let blank = false;
   // On phones the canvas also covers the space behind the address bar, but the object is
   // placed on the part that is always visible. `part` is that part's share of the height.
   let part = 1;
+  let detail = 1.5;
+  let slow = 0;
 
   const resize = () => {
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const ratio = Math.min(window.devicePixelRatio || 1, detail);
     const width = Math.round(canvas.clientWidth * ratio);
     const height = Math.round(canvas.clientHeight * ratio);
-    core.stage = { width: canvas.clientWidth, height: screen.offsetHeight };
+    measure(canvas, screen);
     part = screen.offsetHeight / Math.max(1, canvas.clientHeight);
     // Setting the size wipes the canvas, and phones report a resize whenever the bar moves.
     if (canvas.width !== width || canvas.height !== height) {
@@ -213,6 +245,14 @@ function start(canvas, screen) {
 
   const draw = (time, delta) => {
     if (core.covered) return;
+    // A phone that can't keep up gets a coarser object instead of an uneven scroll.
+    if (small && detail > 1 && delta < 90) {
+      slow = Math.max(0, slow + (delta > 24 ? 1 : -1));
+      if (slow > 45) {
+        detail = 1;
+        resize();
+      }
+    }
     const ease = 1 - Math.exp((-Math.min(delta, 60) / 1000) * 4.2);
     for (const key of Object.keys(CORE_REST)) now[key] += (core.target[key] - now[key]) * ease;
     turn.x += (turn.tx - turn.x) * ease;
@@ -266,13 +306,16 @@ export default function CoreObject() {
   useEffect(() => {
     const el = canvas.current;
     let stop = null;
-    let frame = 0;
-    const run = () => {
+    let timer = 0;
+    const fail = (error) => {
+      console.warn("[CoreObject] showing the plain CSS version instead:", error.message);
+      setFailed(true);
+    };
+    const begin = () => {
       try {
-        stop = start(el, screen.current);
+        stop = start(el, screen.current, fail);
       } catch (error) {
-        console.warn("[CoreObject] showing the plain CSS version instead:", error.message);
-        frame = requestAnimationFrame(() => setFailed(true));
+        fail(error);
       }
     };
     // Browsers drop WebGL contexts under memory pressure, mostly on phones.
@@ -281,14 +324,16 @@ export default function CoreObject() {
       stop?.();
       stop = null;
     };
-    run();
+    measure(el, screen.current);
+    // After the page has become usable, not as part of that work.
+    timer = setTimeout(begin, 0);
     el.addEventListener("webglcontextlost", lost);
-    el.addEventListener("webglcontextrestored", run);
+    el.addEventListener("webglcontextrestored", begin);
     return () => {
       stop?.();
-      cancelAnimationFrame(frame);
+      clearTimeout(timer);
       el.removeEventListener("webglcontextlost", lost);
-      el.removeEventListener("webglcontextrestored", run);
+      el.removeEventListener("webglcontextrestored", begin);
     };
   }, []);
 

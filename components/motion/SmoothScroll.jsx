@@ -11,16 +11,17 @@ function Boot() {
 
   useLayoutEffect(() => {
     if (scrollsNatively()) {
-      const page = document.documentElement;
-      page.dataset.scroll = "native";
       // The smoother normally notices when the page gets longer or shorter. This waits for
       // the finger to stop before measuring again.
-      const watch = new ResizeObserver(() => ScrollTrigger.refresh(true));
-      watch.observe(document.getElementById("smooth-content"));
-      return () => {
-        watch.disconnect();
-        delete page.dataset.scroll;
-      };
+      const content = document.getElementById("smooth-content");
+      let height = content.offsetHeight;
+      const watch = new ResizeObserver(() => {
+        if (content.offsetHeight === height) return;
+        height = content.offsetHeight;
+        ScrollTrigger.refresh(true);
+      });
+      watch.observe(content);
+      return () => watch.disconnect();
     }
     if (prefersStill()) return undefined;
     const smoother = ScrollSmoother.create({

@@ -32,6 +32,7 @@ export const prefersStill = () => window.matchMedia(MEDIA.still).matches;
 
 // Phones and tablets scroll on their own thread, ahead of any script. Moving the page from
 // JavaScript there makes it shake under the finger, so the browser does all the scrolling.
+// The layout marks the page with the same answer before it first shows.
 export const scrollsNatively = () => ScrollTrigger.isTouch === 1;
 
 // ScrollTrigger settings that hold `screen` still while its `.pin-track` scrolls past, for

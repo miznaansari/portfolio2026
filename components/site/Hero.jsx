@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
 import { profile, projects } from "@/lib/portfolio-data";
-import { gsap, hold, mix } from "../motion/gsap";
+import { ScrollTrigger, gsap, hold, mix, scrollsNatively } from "../motion/gsap";
 import { core } from "../motion/core";
 import { useScene } from "../motion/useScene";
 import { goToChapter } from "./projects/chapters";
@@ -22,14 +22,25 @@ function build(el, { motion, wide }) {
     });
   };
 
+  const scroll = {
+    ...hold(el.closest(".pin-track"), el),
+    onUpdate: (self) => dive(self.progress),
+    onEnterBack: () => core.reset(),
+  };
+  // On touch screens CSS moves the words where it can (see globals.css), so they keep up
+  // with the finger even while the page is still loading.
+  if (scrollsNatively() && CSS.supports("animation-timeline: scroll()")) {
+    ScrollTrigger.create(scroll);
+    return;
+  }
+
   gsap
     .timeline({
       defaults: { ease: "none" },
       scrollTrigger: {
-        ...hold(el.closest(".pin-track"), el),
-        scrub: true,
-        onUpdate: (self) => dive(self.progress),
-        onEnterBack: () => core.reset(),
+        ...scroll,
+        // A finger moves the page in uneven steps. A short glide keeps the name from copying them.
+        scrub: scrollsNatively() ? 0.25 : true,
       },
     })
     .to(q(".hero-first"), { xPercent: -70, ease: "power1.in" }, 0)
@@ -46,17 +57,17 @@ export default function Hero() {
     <div className="pin-track [--hold:1.1]">
       <section ref={root} className="gutter relative flex h-svh min-h-[480px] flex-col justify-between pb-[104px] pt-24 wide:min-h-[600px] wide:pb-12 wide:pt-28">
         <h1 className="flex flex-1 flex-col justify-center text-[clamp(54px,14.6vw,230px)] font-extrabold leading-[0.9]">
-          <span className="hero-line block overflow-visible">
-            <span className="hero-first unclip block">Mohd Mizna</span>
+          <span className="hero-line hero-first block will-change-[transform,opacity]">
+            <span className="unclip block">Mohd Mizna</span>
           </span>
-          <span className="hero-line block text-right">
-            <span className="hero-last unclip block" style={{ "--d": "0.1s" }}>
+          <span className="hero-line hero-last block text-right will-change-[transform,opacity]">
+            <span className="unclip block" style={{ "--d": "0.1s" }}>
               Ansari
             </span>
           </span>
         </h1>
 
-        <div className="hero-foot flex flex-col gap-6 wide:flex-row wide:items-end wide:justify-between wide:pr-[150px]">
+        <div className="hero-foot flex will-change-[transform,opacity] flex-col gap-6 wide:flex-row wide:items-end wide:justify-between wide:pr-[150px]">
           <div className="max-w-[34rem]">
             <p className="flex items-center gap-3 text-[15px] font-semibold">
               <span className="relative flex h-2 w-2">

@@ -87,12 +87,17 @@ export const viewport = {
 /* =========================
    ROOT LAYOUT
 ========================= */
+// Runs before the first paint. Waiting for the app to load would let the visitor scroll a
+// page that then jumps. The query is the one ScrollTrigger uses to spot a touch screen.
+const MARK_TOUCH = `if(matchMedia("(hover: none), (pointer: coarse)").matches)document.documentElement.dataset.scroll="native"`;
+
 export default async function RootLayout({ children }) {
   await requireUser();
 
   return (
     <html lang="en" className={`dark ${sora.variable} ${jetbrains.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-ink text-fg antialiased">
+        <script dangerouslySetInnerHTML={{ __html: MARK_TOUCH }} />
         <NextTopLoader color="#a855f7" showSpinner={false} height={2} shadow={false} />
         <CoreObject />
         <CursorGlow />

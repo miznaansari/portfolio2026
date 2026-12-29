@@ -1,4 +1,5 @@
-import { ScrollSmoother, ScrollTrigger, gsap, prefersStill, scrollToY } from "../../motion/gsap";
+import { ScrollSmoother, ScrollTrigger, gsap, prefersStill, scrollToY, scrollsNatively } from "../../motion/gsap";
+import { setUpNow } from "../../motion/setup";
 
 // Where the scene starts and ends inside a pinned chapter. Before SCENE_FROM the
 // opening title plays; after SCENE_TO the finished scene holds for a moment.
@@ -39,7 +40,7 @@ export function seekScene(id, p, animate = true) {
 // Runs `go` once the chapter exists and its scroll position is known. Used when the
 // visitor asks for a project from another page.
 export function whenChapterReady(id, go) {
-  const ready = () => triggers.has(id) || (prefersStill() && document.getElementById(id));
+  const ready = () => triggers.has(id) || ((prefersStill() || scrollsNatively()) && document.getElementById(id));
   if (ready()) {
     go();
     return;
@@ -59,6 +60,7 @@ export function whenChapterReady(id, go) {
 
 // Jumping across chapters would race through every scene in between, so fade instead.
 export function goToChapter(id) {
+  setUpNow(document.getElementById(id));
   const trigger = triggers.get(id)?.trigger;
   if (!trigger) {
     document.getElementById(id)?.scrollIntoView();
