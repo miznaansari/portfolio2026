@@ -46,7 +46,7 @@ export default function Hero() {
   useScene(root, build);
 
   return (
-    <section ref={root} className="gutter relative flex h-svh min-h-[600px] flex-col justify-between pb-[104px] pt-24 wide:pb-12 wide:pt-28">
+    <section ref={root} className="gutter relative flex h-svh min-h-[480px] flex-col justify-between pb-[104px] pt-24 wide:min-h-[600px] wide:pb-12 wide:pt-28">
       <h1 className="flex flex-1 flex-col justify-center text-[clamp(54px,14.6vw,230px)] font-extrabold leading-[0.9]">
         <span className="hero-line block overflow-visible">
           <span className="hero-first unclip block">Mohd Mizna</span>

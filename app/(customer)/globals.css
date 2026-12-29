@@ -1,6 +1,15 @@
 @config "../../tailwind.config.js";
 @import "tailwindcss";
 
+/* For scenes: applies on phones where a project's stage has little height. */
+@custom-variant short {
+  @media (max-width: 899px) {
+    @container stage (max-height: 330px) {
+      @slot;
+    }
+  }
+}
+
 /* One dark theme. There is no light mode on the public site. */
 @theme {
   --color-ink: #0a0a0a;
@@ -141,7 +150,7 @@ main {
 .chapter-pin {
   position: relative;
   height: 100svh;
-  min-height: 600px;
+  min-height: 440px;
   overflow: hidden;
 }
 
@@ -163,12 +172,38 @@ main {
   position: relative;
   min-width: 0;
   min-height: 0;
+  container: stage / size;
 }
+/* On phones the description shares the stage's space and leaves when the scene starts.
+   Only the link stays at the bottom. */
 .chapter-body {
+  display: contents;
+}
+.chapter-about {
+  grid-area: stage;
+  align-self: start;
+  position: relative;
+  z-index: 1;
+  padding-top: 6px;
+}
+.chapter-links {
   grid-area: body;
 }
 
+@media (min-width: 900px), (prefers-reduced-motion: reduce) {
+  .chapter-body {
+    display: block;
+    grid-area: body;
+  }
+  .chapter-about {
+    padding-top: 0;
+  }
+}
+
 @media (min-width: 900px) {
+  .chapter-pin {
+    min-height: 600px;
+  }
   .chapter-grid {
     padding-block: 104px 56px;
     gap: 24px 56px;

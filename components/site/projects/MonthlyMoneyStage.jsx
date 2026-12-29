@@ -72,7 +72,7 @@ export default function MonthlyMoneyStage({ ref }) {
   );
 
   return (
-    <div ref={root} className="absolute inset-0 flex flex-col justify-center gap-[clamp(14px,3.6vh,38px)]">
+    <div ref={root} className="absolute inset-0 flex flex-col justify-center gap-[clamp(14px,3.6vh,38px)] short:gap-1.5">
       {GROUPS.map((group, i) => (
         <div
           key={group.name}
@@ -87,21 +87,21 @@ export default function MonthlyMoneyStage({ ref }) {
             onBlur={() => setPicked(null)}
             className="group-head flex w-full items-baseline justify-between gap-4 text-left"
           >
-            <span className="text-[17px] font-semibold wide:text-[24px]">{group.name}</span>
-            <span className="font-mono text-[17px] tabular-nums wide:text-[24px]">
+            <span className="text-[17px] font-semibold short:text-[15px] short:leading-tight wide:text-[24px]">{group.name}</span>
+            <span className="font-mono text-[17px] tabular-nums short:text-[15px] short:leading-tight wide:text-[24px]">
               <Rupee />
               <span className="total">{number(group.total)}</span>
             </span>
           </button>
-          <div className="mt-2 h-[3px] wide:mt-3">
+          <div className="mt-2 h-[3px] short:mt-1 wide:mt-3">
             <div
               className="bar h-full origin-left bg-violet"
               style={{ width: `${Math.max(3, (group.total / MAX) * 100)}%` }}
             />
           </div>
-          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-0.5 wide:mt-3 wide:gap-x-7">
+          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-0.5 short:mt-1 short:gap-x-4 short:gap-y-0 wide:mt-3 wide:gap-x-7">
             {group.entries.map(([name, amount]) => (
-              <li key={name} className="entry font-mono text-[12px] text-soft wide:text-[15px]">
+              <li key={name} className="entry font-mono text-[12px] text-soft short:text-[11px] short:leading-[1.45] wide:text-[15px]">
                 {name}{" "}
                 <span className="text-violet-pale">
                   <Rupee />
@@ -112,7 +112,7 @@ export default function MonthlyMoneyStage({ ref }) {
           </ul>
         </div>
       ))}
-      <p className="text-[12px] text-muted wide:text-[13px]">Sample entries, sorted by merchant as you scroll.</p>
+      <p className="text-[12px] text-muted short:text-[11px] wide:text-[13px]">Sample entries, sorted by merchant as you scroll.</p>
     </div>
   );
 }

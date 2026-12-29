@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { MEDIA, ScrollTrigger, clamp01, gsap, mix, smooth } from "../../motion/gsap";
-import { core } from "../../motion/core";
+import { core, fitCore } from "../../motion/core";
 import { SCENE_FROM, SCENE_TO, chapters, seekScene } from "./chapters";
 
 // Where the 3D object rests once the scene takes over (x and y run from -1 to 1).
@@ -16,9 +16,12 @@ const DOCKS = {
   over: { x: 0, y: 0, scale: 2.4, opacity: 0 },
 };
 
-function Art({ src, strips }) {
+// The art always fills the screen, so on a tall screen it is drawn far wider than the
+// screen itself. `sizes` has to say so, or the browser picks a file that is too small.
+function Art({ src, portrait, strips }) {
   const { axis, count } = strips;
   const size = 100 / count;
+  const { props } = getImageProps({ src, alt: "", fill: true, sizes: "max(100vw, 178vh)" });
   return (
     <div className="absolute inset-0">
       {Array.from({ length: count }, (_, i) => {
@@ -33,7 +36,10 @@ function Art({ src, strips }) {
         return (
           <div key={i} className="art-strip" style={outer}>
             <div style={inner}>
-              <Image src={src} alt="" fill sizes="100vw" className="object-cover" />
+              <picture>
+                {portrait && <source media="(max-aspect-ratio: 1/1)" srcSet={portrait} />}
+                <img {...props} alt="" className="object-cover" />
+              </picture>
             </div>
           </div>
         );
@@ -42,7 +48,7 @@ function Art({ src, strips }) {
   );
 }
 
-export default function ProjectChapter({ project, opening, layout, strips, Stage, hasArt, isFirst, isLast }) {
+export default function ProjectChapter({ project, opening, layout, strips, Stage, hasArt, hasPortrait, isFirst, isLast }) {
   const root = useRef(null);
   const stage = useRef(null);
 
@@ -67,10 +73,11 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
       const pin = q(".chapter-pin")[0];
       const lines = q(".open-line");
       const open = { x: 0, y: 0, scale: wide ? 1.12 : 1.2, opacity: 1 };
-      const dock = wide ? DOCKS[layout] : { ...open, scale: 2, opacity: 0 };
+      const from = wide ? SCENE_FROM.wide : SCENE_FROM.phone;
+      let dock = DOCKS[layout];
 
-      const place = (p) => {
-        const t = smooth(0.1, SCENE_FROM, p);
+      const placeWide = (p) => {
+        const t = smooth(0.1, from, p);
         core.set({
           x: mix(open.x, dock.x, t),
           y: mix(open.y, dock.y, t),
@@ -78,6 +85,39 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
           opacity: mix(open.opacity, dock.opacity, t),
         });
       };
+      // On phones it sits in the gap between the description and the link, then makes way
+      // for the scene. If the gap is too small for it, it stays hidden.
+      let gap = { ...open };
+      const measure = () => {
+        if (wide) {
+          // Beside the scene it rests between the title and the text. On short laptop
+          // screens that space shrinks, and the object with it.
+          if (!DOCKS[layout].opacity) return;
+          const title = q(".chapter-head > p")[0];
+          const top = title.offsetTop + title.offsetHeight;
+          const room = q(".chapter-body")[0].offsetTop - top;
+          const height = window.innerHeight;
+          const radius = Math.min((DOCKS[layout].scale * height) / 4, room * 0.4);
+          dock = { ...DOCKS[layout], y: 1 - ((top + room / 2) / height) * 2, scale: (radius * 4) / height, opacity: room < 80 ? 0 : 1 };
+          return;
+        }
+        const about = q(".chapter-about")[0];
+        const top = about.offsetTop + about.offsetHeight;
+        const room = q(".chapter-links")[0].offsetTop - top;
+        const radius = Math.min(room * 0.42, window.innerWidth * 0.27);
+        gap = { ...fitCore(window.innerWidth / 2, top + room / 2, radius, project.core), opacity: room < 90 ? 0 : 1 };
+      };
+      const placePhone = (p) => {
+        const settle = smooth(0.06, 0.2, p);
+        const leave = smooth(from - 0.09, from - 0.01, p);
+        core.set({
+          x: 0,
+          y: mix(0, gap.y, settle),
+          scale: mix(open.scale, gap.scale, settle) * (1 + leave * 0.5),
+          opacity: mix(1, gap.opacity, settle) * (1 - leave),
+        });
+      };
+      const place = wide ? placeWide : placePhone;
 
       // The chapter slides in: the two title lines close in from opposite sides.
       gsap
@@ -101,21 +141,25 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
         scrollTrigger: {
           trigger: pin,
           start: "top top",
-          end: () => `+=${window.innerHeight * (wide ? 3 : 2.5)}`,
+          end: () => `+=${window.innerHeight * (wide ? 3 : 3.3)}`,
           pin: true,
           scrub: true,
           invalidateOnRefresh: true,
+          onRefresh: measure,
           onToggle: ({ isActive }) => {
             if (isActive) chapters.setActive(project.id);
             else core.cover(false);
           },
           onLeave: () => isLast && chapters.setActive(null),
           onLeaveBack: () => isFirst && chapters.setActive(null),
-          onEnterBack: () => core.reset(project.core),
+          onEnterBack: ({ progress }) => {
+            core.reset(project.core);
+            place(progress);
+          },
           onUpdate: ({ progress }) => {
             place(progress);
             core.cover(hasArt && progress < 0.05);
-            stage.current?.update?.(clamp01((progress - SCENE_FROM) / (SCENE_TO - SCENE_FROM)));
+            stage.current?.update?.(clamp01((progress - from) / (SCENE_TO - from)));
           },
         },
       });
@@ -134,12 +178,17 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
       );
       tl.fromTo(q(".rise"), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.08, stagger: 0.012 }, 0.2);
 
+      if (!wide) {
+        tl.to(q(".chapter-about"), { autoAlpha: 0, y: -20, duration: 0.04 }, from - 0.07);
+        tl.fromTo(q(".chapter-stage"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04 }, from - 0.03);
+      }
+
       const scene = stage.current?.timeline?.(conditions);
-      if (scene) tl.add(scene.timeScale(scene.duration() / (SCENE_TO - SCENE_FROM)), SCENE_FROM);
+      if (scene) tl.add(scene.timeScale(scene.duration() / (SCENE_TO - from)), from);
       tl.set({}, {}, 1);
       stage.current?.update?.(0);
 
-      return chapters.add(project.id, tl.scrollTrigger);
+      return chapters.add(project.id, tl.scrollTrigger, from);
     });
 
     return () => {
@@ -169,13 +218,15 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
           </div>
 
           <div className="chapter-body">
-            <p className="rise max-w-[34rem] text-[14px] leading-[1.5] text-soft wide:text-[16px] wide:leading-relaxed">
-              {project.description}
-            </p>
-            <p className="rise mt-3 font-mono text-[12px] leading-relaxed text-muted wide:mt-5 wide:text-[13px]">
-              {project.stack.join(" / ")}
-            </p>
-            <p className="rise mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 wide:mt-6">
+            <div className="chapter-about">
+              <p className="rise max-w-[34rem] text-[15px] leading-[1.55] text-soft wide:text-[16px] wide:leading-relaxed">
+                {project.description}
+              </p>
+              <p className="rise mt-3 font-mono text-[12px] leading-relaxed text-muted wide:mt-5 wide:text-[13px]">
+                {project.stack.join(" / ")}
+              </p>
+            </div>
+            <p className="chapter-links rise flex flex-wrap items-baseline gap-x-6 gap-y-1 motion-reduce:mt-4 wide:mt-6 wide:gap-y-2">
               <a
                 href={project.liveUrl}
                 target="_blank"
@@ -195,7 +246,7 @@ export default function ProjectChapter({ project, opening, layout, strips, Stage
         </div>
 
         <div aria-hidden="true" className="chapter-open pointer-events-none absolute inset-0 z-10 motion-reduce:hidden">
-          {hasArt && <Art src={project.image} strips={strips} />}
+          {hasArt && <Art src={project.image} portrait={hasPortrait && project.portrait} strips={strips} />}
           <div className="gutter absolute inset-0 flex flex-col justify-center text-[clamp(64px,17vw,290px)] font-extrabold leading-[0.86] tracking-[-0.055em]">
             {opening.map((line, i) => (
               <span key={line} className={i % 2 ? "open-line block text-right" : "open-line block"}>

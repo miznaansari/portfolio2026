@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
 import { projects } from "@/lib/portfolio-data";
 import { ScrollSmoother, gsap, prefersStill } from "../../motion/gsap";
-import { CORE_REST, core } from "../../motion/core";
+import { CORE_REST, core, fitCore } from "../../motion/core";
 import Answer, { plainText, projectsIn } from "./Answer";
 
 const REST = { amp: 0.26, freq: 1.2, twist: 0.5 };
@@ -29,18 +29,12 @@ function questionsFor(project, asked) {
   return pool.filter((q) => !asked.has(q.text));
 }
 
-// Works out where the object has to go to fill the empty part of the panel.
-// Spiky and split shapes reach further out, so they get a smaller scale.
-function fit(stage, { spike = 0, split = 0 }) {
+// Puts the object in the middle of the empty part of the panel.
+function fit(stage, look) {
   const box = stage.getBoundingClientRect();
-  const width = window.innerWidth;
-  const height = window.innerHeight;
   const radius = Math.min(box.width * 0.29, box.height * 0.36);
-  const shrink = Math.min(1, 0.45 + (width / height) * 0.5);
   return {
-    x: ((box.left + box.width / 2) / width) * 2 - 1,
-    y: 1 - ((box.top + box.height / 2) / height) * 2,
-    scale: (radius * 4) / height / shrink / (1 + spike * 0.75 + split * 0.12),
+    ...fitCore(box.left + box.width / 2, box.top + box.height / 2, radius, look),
     opacity: box.height < 60 ? 0 : 1,
   };
 }

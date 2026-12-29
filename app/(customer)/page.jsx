@@ -12,7 +12,7 @@ export default function HomePage() {
     <main>
       <Hero />
       <Summary />
-      <Projects art={projectsWithArt()} />
+      <Projects art={projectsWithArt()} portraits={projectsWithArt("portrait")} />
       <Experience />
       <StackWall />
       <Education />

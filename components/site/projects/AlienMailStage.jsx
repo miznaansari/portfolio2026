@@ -97,14 +97,14 @@ export default function AlienMailStage({ ref }) {
 
       // Delivered mail stacks up in a tidy block at the end of the line.
       const total = COUNT + extra.current.length;
-      const columns = across ? Math.max(9, Math.ceil(total / 15)) : 15;
+      const columns = across ? Math.max(9, Math.ceil(total / 15)) : long < 280 ? 20 : 15;
       const rows = Math.ceil(total / columns);
       const slotFor = (i) => {
         const c = i % columns;
         const r = Math.floor(i / columns);
         return across
           ? [0.77 + (c / Math.max(1, columns - 1)) * 0.2, 0.16 + (r / Math.max(1, rows - 1)) * 0.68]
-          : [0.8 + (r / Math.max(1, rows - 1)) * 0.17, 0.05 + (c / Math.max(1, columns - 1)) * 0.9];
+          : [0.78 + (r / Math.max(1, rows - 1)) * 0.19, 0.05 + (c / Math.max(1, columns - 1)) * 0.9];
       };
 
       ctx.lineWidth = 1;
@@ -162,7 +162,10 @@ export default function AlienMailStage({ ref }) {
 
   return (
     <div className="absolute inset-0">
-      <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+      {/* Phones keep a row under the pipeline for the controls. */}
+      <div className="absolute inset-x-0 bottom-[60px] top-0 wide:bottom-0">
+        <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+      </div>
       {STOPS.map((stop) => (
         <span
           key={stop.name}
@@ -172,7 +175,7 @@ export default function AlienMailStage({ ref }) {
           {stop.name}
         </span>
       ))}
-      <div className="absolute bottom-0 left-0 flex flex-col items-start gap-1 max-wide:left-auto max-wide:right-0 max-wide:top-[22%] max-wide:items-end wide:bottom-1 wide:left-[26%] wide:flex-row wide:items-center wide:gap-6">
+      <div className="absolute bottom-0 left-0 flex items-center gap-5 wide:bottom-1 wide:left-[26%] wide:gap-6">
         <button type="button" onClick={queueMore} className="btn-violet !min-h-[44px] !px-5 !text-[14px]">
           Queue {BURST} more
         </button>

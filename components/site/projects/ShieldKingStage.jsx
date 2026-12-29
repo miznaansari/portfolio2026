@@ -115,15 +115,15 @@ export default function ShieldKingStage({ ref, seek }) {
                 />
                 <span
                   className={clsx(
-                    "absolute left-10 top-[-6px] w-[205px] transition-opacity duration-500 wide:left-0 wide:top-[62px] wide:w-[230px]",
+                    "absolute left-10 top-[-6px] w-[215px] transition-opacity short:top-[-4px] duration-500 wide:left-0 wide:top-[62px] wide:w-[230px]",
                     i === STEPS.length - 1 && "wide:left-auto wide:right-0 wide:text-right",
                     lit ? "opacity-100" : "opacity-45"
                   )}
                 >
-                  <span className="block text-[20px] font-bold tracking-[-0.03em] wide:text-[clamp(26px,2.5vw,40px)]">
+                  <span className="block text-[20px] font-bold tracking-[-0.03em] short:text-[17px] short:leading-[1.2] wide:text-[clamp(26px,2.5vw,40px)]">
                     {item.name}
                   </span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-soft wide:mt-1 wide:text-[15px]">
+                  <span className="mt-0.5 block text-[13px] leading-snug text-soft short:mt-0 short:text-[12px] short:leading-[1.3] wide:mt-1 wide:text-[15px]">
                     {item.text}
                   </span>
                 </span>

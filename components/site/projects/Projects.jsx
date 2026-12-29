@@ -52,7 +52,7 @@ const SCENES = {
   },
 };
 
-export default function Projects({ art }) {
+export default function Projects({ art, portraits }) {
   useEffect(() => () => chapters.setActive(null), []);
 
   return (
@@ -63,6 +63,7 @@ export default function Projects({ art }) {
             key={project.id}
             project={project}
             hasArt={art.includes(project.id)}
+            hasPortrait={portraits.includes(project.id)}
             isFirst={i === 0}
             isLast={i === projects.length - 1}
             {...SCENES[project.id]}

@@ -131,13 +131,13 @@ export default function EkmcStage({ ref }) {
   );
 
   const status = online
-    ? "Online. Orders reach the backend as they are placed."
+    ? "Online. Orders go straight to the backend."
     : waiting === 0
       ? "Offline. The next order will be saved on this device."
       : `Offline. ${waiting} ${waiting === 1 ? "order" : "orders"} saved on this device.`;
 
   return (
-    <div className="absolute inset-0 flex flex-col gap-3 wide:gap-5">
+    <div className="absolute inset-0 flex flex-col gap-3 short:gap-1 wide:gap-5">
       <div className="relative min-h-0 flex-1">
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         {[
@@ -154,7 +154,7 @@ export default function EkmcStage({ ref }) {
           </span>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 short:gap-y-0">
         <button
           type="button"
           role="switch"

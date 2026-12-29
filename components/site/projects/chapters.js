@@ -2,7 +2,8 @@ import { ScrollSmoother, ScrollTrigger, gsap, prefersStill, scrollToY } from "..
 
 // Where the scene starts and ends inside a pinned chapter. Before SCENE_FROM the
 // opening title plays; after SCENE_TO the finished scene holds for a moment.
-export const SCENE_FROM = 0.26;
+// Phones start later: they show the description first, then give its room to the scene.
+export const SCENE_FROM = { wide: 0.26, phone: 0.44 };
 export const SCENE_TO = 0.95;
 
 const triggers = new Map();
@@ -10,9 +11,10 @@ const listeners = new Set();
 let active = null;
 
 export const chapters = {
-  add(id, trigger) {
-    triggers.set(id, trigger);
-    return () => triggers.get(id) === trigger && triggers.delete(id);
+  add(id, trigger, from) {
+    const entry = { trigger, from };
+    triggers.set(id, entry);
+    return () => triggers.get(id) === entry && triggers.delete(id);
   },
   setActive(id) {
     if (active === id) return;
@@ -28,9 +30,9 @@ export const chapters = {
 
 // Scroll to a point in a chapter's scene (0 to 1).
 export function seekScene(id, p, animate = true) {
-  const trigger = triggers.get(id);
-  if (!trigger) return;
-  const at = SCENE_FROM + (SCENE_TO - SCENE_FROM) * p;
+  if (!triggers.has(id)) return;
+  const { trigger, from } = triggers.get(id);
+  const at = from + (SCENE_TO - from) * p;
   scrollToY(trigger.start + (trigger.end - trigger.start) * at, animate);
 }
 
@@ -57,7 +59,7 @@ export function whenChapterReady(id, go) {
 
 // Jumping across chapters would race through every scene in between, so fade instead.
 export function goToChapter(id) {
-  const trigger = triggers.get(id);
+  const trigger = triggers.get(id)?.trigger;
   if (!trigger) {
     document.getElementById(id)?.scrollIntoView();
     return;

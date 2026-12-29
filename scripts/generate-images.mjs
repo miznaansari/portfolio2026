@@ -3,6 +3,7 @@
 //
 //   node scripts/generate-images.mjs                  every image that is missing
 //   node scripts/generate-images.mjs alienmail        one image
+//   node scripts/generate-images.mjs ekmc-portrait    its 3:4 version, for phones
 //   node scripts/generate-images.mjs --force ekmc     replace an existing image
 //
 // IMAGE_GEN_URL overrides where the service runs.
@@ -16,8 +17,14 @@ const SERVICE = (process.env.IMAGE_GEN_URL || "http://localhost:3222").replace(/
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "public", "generated");
 
+const LANDSCAPE = { ratio: 16 / 9, text: "Generate one wide landscape image in 16:9 aspect ratio." };
+// A phone is narrower than 3:4, so it crops the sides.
+const PORTRAIT = {
+  ratio: 3 / 4,
+  text: "Generate one tall portrait image in 3:4 aspect ratio, clearly taller than it is wide. Keep the whole subject inside the middle half of the width, with only darkness near the left and right edges.",
+};
+
 const STYLE = [
-  "Generate one wide landscape image in 16:9 aspect ratio.",
   "Abstract sculptural still life, photographed like a high-end product render.",
   "Pure near-black background (#0a0a0a) that fades to black at every edge.",
   "Materials: glossy black glass and polished black metal with restrained violet (#a855f7) iridescence in the reflections.",
@@ -38,8 +45,22 @@ const IMAGES = {
     "A polished black metal rail with blank order tickets of thin smoked glass hanging from it in a row, the last few tickets lit violet from within.",
   chatwithfriend:
     "Two smooth rounded black glass forms leaning toward each other and almost touching, a thin bridge of violet light in the gap between them.",
+
+  "monthlymoney-portrait":
+    "Three tall neat stacks of thin black glass discs, like coins without markings, rising from the bottom of the frame to different heights, with loose discs falling toward them from above, frozen in the air.",
+  "shieldking-portrait":
+    "A single thick black telecommunications cable hanging from the top of the frame in one long elegant S-curve, its cut end in the lower third opening into glowing violet optical fibres.",
+  "alienmail-portrait":
+    "A long stream of blank black glass envelopes falling in single file from top to bottom through a series of thin horizontal metal rings placed one below another, motion frozen.",
+  "spotify-portrait":
+    "Thin horizontal black glass fins of varying widths, stacked one above another from top to bottom and centred, forming the silhouette of a sound wave turned upright, violet light passing through the middle fins.",
+  "ekmc-portrait":
+    "A polished black metal rail near the top of the frame with long blank order tickets of thin smoked glass hanging down from it, two of the tickets lit violet from within.",
+  "chatwithfriend-portrait":
+    "Two smooth rounded black glass forms, one above the other, leaning toward each other and almost touching, a thin bridge of violet light in the gap between them.",
 };
 
+const shapeOf = (name) => (name.endsWith("-portrait") ? PORTRAIT : LANDSCAPE);
 
 // The service answers with server-sent events and makes one image at a time, so
 // several requests can wait in its queue together.
@@ -69,7 +90,8 @@ async function requestImage(prompt) {
 
 async function generate(name) {
   const started = Date.now();
-  const url = await requestImage(`${IMAGES[name]} ${STYLE}`);
+  const shape = shapeOf(name);
+  const url = await requestImage(`${shape.text} ${IMAGES[name]} ${STYLE}`);
   const res = await fetch(new URL(url, SERVICE));
   if (!res.ok) throw new Error(`Could not download the result: HTTP ${res.status}`);
 
@@ -77,6 +99,10 @@ async function generate(name) {
     .resize({ width: 2048, withoutEnlargement: true })
     .webp({ quality: 84 })
     .toBuffer({ resolveWithObject: true });
+  const ratio = image.info.width / image.info.height;
+  if (Math.abs(ratio / shape.ratio - 1) > 0.08) {
+    throw new Error(`Came back ${image.info.width}x${image.info.height}, which is the wrong shape`);
+  }
   await writeFile(path.join(OUT_DIR, `${name}.webp`), image.data);
 
   const seconds = Math.round((Date.now() - started) / 1000);

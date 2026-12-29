@@ -17,6 +17,17 @@ export const CORE_REST = {
   hue: 0,
 };
 
+// Position and scale that put the object at a point on screen with a given radius, all in
+// pixels. Tall, spiky and lumpy shapes reach past their radius, so they start smaller.
+export function fitCore(x, y, radius, { amp = 0, spike = 0, split = 0, squash = 1 }) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const reach = 1 + spike * 0.75 + split * 0.12 + Math.max(0, squash - 1) * 0.9 + Math.max(0, amp - 0.16) * 1.2;
+  // CoreObject shrinks it on portrait screens; undo that here.
+  const shrink = Math.min(1, 0.45 + (width / height) * 0.5);
+  return { x: (x / width) * 2 - 1, y: 1 - (y / height) * 2, scale: (radius * 4) / height / shrink / reach };
+}
+
 const target = { ...CORE_REST };
 let covered = false;
 let held = null;
